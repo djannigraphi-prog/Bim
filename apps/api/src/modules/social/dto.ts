@@ -45,9 +45,12 @@ export class CreateCommentDto {
 export const CONTENT_REASONS = ['spam', 'harassment', 'nudity', 'violence', 'hate', 'self_harm', 'false_info', 'fraud', 'other'] as const;
 
 export class ReportContentDto {
-  @ApiProperty({ enum: ['post', 'comment', 'user', 'story', 'message', 'review', 'reel', 'shop'], description: 'shop : signaler une boutique (le marchand) à BIM, par exemple après un problème de commande' })
-  @IsIn(['post', 'comment', 'user', 'story', 'message', 'review', 'reel', 'shop'])
-  targetType!: 'post' | 'comment' | 'user' | 'story' | 'message' | 'review' | 'reel' | 'shop';
+  @ApiProperty({
+    enum: ['post', 'comment', 'user', 'story', 'message', 'review', 'reel', 'shop', 'product'],
+    description: 'shop : signaler une boutique (le marchand) à BIM, par exemple après un problème de commande ; product : une publication du BimShop (V1-1011-S)',
+  })
+  @IsIn(['post', 'comment', 'user', 'story', 'message', 'review', 'reel', 'shop', 'product'])
+  targetType!: 'post' | 'comment' | 'user' | 'story' | 'message' | 'review' | 'reel' | 'shop' | 'product';
   @ApiProperty({ format: 'uuid' }) @IsUUID() targetId!: string;
   @ApiProperty({ enum: CONTENT_REASONS }) @IsIn(CONTENT_REASONS) reason!: (typeof CONTENT_REASONS)[number];
   @ApiPropertyOptional({ maxLength: 500 }) @IsOptional() @IsString() @MaxLength(500) message?: string;

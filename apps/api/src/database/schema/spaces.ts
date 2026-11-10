@@ -37,6 +37,8 @@ export const shops = pgTable(
     logoKey: varchar('logo_key', { length: 200 }),
     /** Boutique validée par l'équipe BIM (vérification d'identité de la personne qui l'ouvre). */
     verifiedAt: timestamp('verified_at', { withTimezone: true }),
+    /** V1-1011-S : les visiteurs peuvent télécharger les photos de la boutique (avec filigrane BIM). Vidéos : jamais. */
+    allowPhotoDownload: boolean('allow_photo_download').notNull().default(true),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },

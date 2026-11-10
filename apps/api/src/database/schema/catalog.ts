@@ -217,3 +217,53 @@ export const productRecommendations = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.productId] }), index('product_recommendations_product_idx').on(t.productId, t.productVersion)],
 );
+
+/**
+ * V1-1011-S (10/11/2026, décision du fondateur) — Commentaires publics sous un article du BimShop.
+ * Personne ne supprime son commentaire. Signalé par le marchand : masqué aussitôt (pending), puis l'équipe tranche :
+ * suppression définitive (removed) ou commentaire maintenu avec enquête sur la boutique (kept) — un commentaire peut
+ * prévenir une arnaque ou un produit dangereux.
+ * status : published · pending (signalé, masqué) · removed · kept.
+ */
+export const productComments = pgTable(
+  'product_comments',
+  {
+    id: uuid('id').primaryKey(),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    authorId: uuid('author_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    body: varchar('body', { length: 500 }).notNull(),
+    status: varchar('status', { length: 10 }).notNull().default('published'),
+    reportedBy: uuid('reported_by').references(() => users.id, { onDelete: 'set null' }),
+    reportReason: varchar('report_reason', { length: 300 }),
+    reportedAt: timestamp('reported_at', { withTimezone: true }),
+    resolvedBy: uuid('resolved_by'),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+    resolution: varchar('resolution', { length: 500 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('product_comments_product_idx').on(t.productId, t.createdAt),
+    index('product_comments_pending_idx').on(t.status, t.reportedAt),
+    check('product_comments_status_ck', sql`${t.status} IN ('published', 'pending', 'removed', 'kept')`),
+    check('product_comments_body_ck', sql`char_length(btrim(${t.body})) BETWEEN 1 AND 500`),
+  ],
+);
+
+/** V1-1011-S — Partages d'un article (une fois par personne connectée), pour le compteur ↗ des photos. */
+export const productShares = pgTable(
+  'product_shares',
+  {
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.productId, t.userId] })],
+);

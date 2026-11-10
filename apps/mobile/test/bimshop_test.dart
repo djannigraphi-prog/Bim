@@ -210,7 +210,9 @@ void main() {
     final api = _FakeBimShop();
     await _pump(tester, api, '/home');
     expect(find.text('BimShop'), findsOneWidget);
-    expect(find.text('Pour toi'), findsOneWidget);
+    // V1-1011-S : « Tout » en première pastille ; la recherche ne s'affiche qu'après la loupe.
+    expect(find.text('Tout'), findsOneWidget);
+    expect(find.byKey(const ValueKey('bimshop-search')), findsNothing);
     expect(find.byKey(const ValueKey('shop-mosaic')), findsOneWidget);
     // V1 (19/10/2026) : rien sous les photos de la mosaïque (nom et prix dans la fiche) ; le lecteur d'écran les lit.
     final semantics = tester.ensureSemantics();
@@ -222,6 +224,8 @@ void main() {
     expect(find.textContaining('★'), findsNothing); // jamais d'étoiles sur les cartes (A17)
     expect(api.queries, ['null||recent']);
 
+    await tester.tap(find.byKey(const ValueKey('bimshop-search-open')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('bimshop-search')), 'introuvable');
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
@@ -255,7 +259,7 @@ void main() {
   testWidgets('V1 mosaïque façon Pinterest : grandes photos carrées ou portrait, compteurs, cœur et panier', (tester) async {
     final api = _MosaicShop();
     await _pump(tester, api, '/home');
-    // Portrait (2:3) plus haut que le carré, à largeur égale ; un paysage reçu est affiché en carré.
+    // Portrait (2:3) plus haut que le carré, à largeur égale ; V1-1011-S : un paysage garde ses proportions.
     Size media(String id) => tester.getSize(find.descendant(of: find.byKey(ValueKey('shop-card-$id')), matching: find.byType(AspectRatio)).first);
     final portrait = media('m1');
     final square = media('m2');
@@ -264,7 +268,7 @@ void main() {
     expect(portrait.width, greaterThan(170)); // deux colonnes, marges fines : grandes photos
     expect(portrait.height, closeTo(portrait.width * 1.5, 1));
     expect(square.height, closeTo(square.width, 1));
-    expect(wide.height, closeTo(wide.width, 1));
+    expect(wide.height, closeTo(wide.width * 800 / 1200, 1));
     // Deux colonnes décalées : la carte suivante va sous la plus courte.
     expect(tester.getTopLeft(find.byKey(const ValueKey('shop-card-m3'))).dx, closeTo(tester.getTopLeft(find.byKey(const ValueKey('shop-card-m2'))).dx, 0.5));
     // Sur la photo : seulement les cœurs et les avis (les recommandations restent dans la fiche) ; rien sans réaction.

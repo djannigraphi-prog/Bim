@@ -15,11 +15,13 @@ abstract final class BimTheme {
 
   static ThemeData light() => _build(
         brightness: Brightness.light,
-        background: BimColors.grey50,
+        // Palette BimShop du fondateur (10/11/2026, V1-1011-S) : fond #F5F5F7, cartes blanches, texte #17171B,
+        // texte secondaire #85858E, éléments discrets #EAEAF0.
+        background: const Color(0xFFF5F5F7),
         surface: BimColors.white,
-        surfaceHigh: BimColors.grey100,
-        onBackground: BimColors.black,
-        muted: BimColors.grey600,
+        surfaceHigh: const Color(0xFFEAEAF0),
+        onBackground: const Color(0xFF17171B),
+        muted: const Color(0xFF85858E),
         outline: BimColors.grey200,
       );
 
@@ -27,11 +29,12 @@ abstract final class BimTheme {
   static ThemeData dark() => _build(
         brightness: Brightness.dark,
         background: BimColors.night,
-        surface: BimColors.nightSurface,
+        // V1-1011-S : surfaces #29292D, texte #F5F5F5, texte secondaire #929299, bordures #39393E.
+        surface: const Color(0xFF29292D),
         surfaceHigh: BimColors.nightHigh,
-        onBackground: const Color(0xFFF2F2F4),
-        muted: const Color(0xFFA1A1A8),
-        outline: BimColors.nightLine,
+        onBackground: const Color(0xFFF5F5F5),
+        muted: const Color(0xFF929299),
+        outline: const Color(0xFF39393E),
       );
 
   static ThemeData _build({

@@ -463,6 +463,13 @@
       "when": 1794403611593,
       "tag": "0065_v1_features",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1794322338485,
+      "tag": "0066_bimshop_social",
+      "breakpoints": true
     }
   ]
 }

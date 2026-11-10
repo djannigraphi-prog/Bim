@@ -1,14 +1,16 @@
 /// <reference types="multer" />
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, Req, UploadedFile, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, ParseUUIDPipe, Patch, Post, Put, Query, Req, Res, UploadedFile, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { VideoFileInterceptor } from '../../common/upload';
 import { Throttle } from '@nestjs/throttler';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { ReqMeta, RequestMeta } from '../../common/request-meta';
 import { AuthContext, CurrentAuth, Public, RequireShopPermission, RequireSpace } from '../auth/auth.decorators';
 import { apiBase } from '../projects/projects.controller';
-import { ProductDto, StockDto, UpdateProductDto, UpdateShopDto, VariantsDto } from './dto';
+import { ProductCommentDto, ProductDto, ReportProductCommentDto, ResolveProductCommentDto, StockDto, UpdateProductDto, UpdateShopDto, VariantsDto } from './dto';
+import { ProductSocialService } from './product-social.service';
+import { AdminContext, AdminRoute, CurrentAdmin } from '../admin/admin.decorators';
 import { BimShopService, BimShopSort } from './bimshop.service';
 import { MAX_PRODUCT_IMAGES, MerchantCatalogService } from './merchant-catalog.service';
 
@@ -187,7 +189,53 @@ export class ShopCategoriesController {
 @ApiTags('BimShop')
 @Controller('v1/bimshop')
 export class BimShopController {
-  constructor(private readonly shop: BimShopService) {}
+  constructor(
+    private readonly shop: BimShopService,
+    private readonly social: ProductSocialService,
+  ) {}
+
+  // V1-1011-S — commentaires, partages et téléchargement des photos (décisions du fondateur, 10/11/2026).
+
+  @Public()
+  @Get('products/:id/comments')
+  @ApiQuery({ name: 'cursor', required: false })
+  @ApiOperation({ summary: 'Commentaires d’un article (les plus récents d’abord)' })
+  comments(@Param('id', ParseUUIDPipe) id: string, @Query('cursor') cursor?: string) {
+    return this.social.comments(id, cursor);
+  }
+
+  @ApiBearerAuth()
+  @Post('products/:id/comments')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Commenter un article ; un commentaire ne se supprime pas' })
+  addComment(@CurrentAuth() a: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ProductCommentDto, @ReqMeta() meta: RequestMeta) {
+    return this.social.addComment(a.userId, id, dto.text, meta);
+  }
+
+  @ApiBearerAuth()
+  @Post('comments/:id/report')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'La boutique signale un commentaire sous son article : masqué en attendant la vérification de BIM' })
+  reportComment(@CurrentAuth() a: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ReportProductCommentDto, @ReqMeta() meta: RequestMeta) {
+    return this.social.reportComment(a.userId, id, dto.reason, meta);
+  }
+
+  @ApiBearerAuth()
+  @Post('products/:id/shares')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Compter un partage (une fois par personne)' })
+  share(@CurrentAuth() a: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.social.share(a.userId, id);
+  }
+
+  @Public()
+  @Get('products/:id/photos/:position/download')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Télécharger une photo avec le filigrane BIM (symbole B et nom de la boutique) ; jamais les vidéos' })
+  async download(@Param('id', ParseUUIDPipe) id: string, @Param('position', ParseIntPipe) position: number, @Res() res: Response) {
+    const { body, filename } = await this.social.download(id, position);
+    res.set({ 'Content-Type': 'image/jpeg', 'Content-Disposition': `attachment; filename="${filename}"`, 'Cache-Control': 'private, no-store' }).send(body);
+  }
 
   @Public()
   @Get('categories')
@@ -279,5 +327,27 @@ export class BimShopController {
   @Delete('shops/:slug/follow')
   unfollow(@CurrentAuth() a: AuthContext, @Param('slug') slug: string) {
     return this.shop.setFollow(a.userId, slug.slice(0, 80), false);
+  }
+}
+
+/** V1-1011-S — Équipe BIM : commentaires signalés par les boutiques, à vérifier. */
+@ApiTags('Administration')
+@Controller('admin/v1/product-comments')
+export class ProductCommentsAdminController {
+  constructor(private readonly social: ProductSocialService) {}
+
+  @Get()
+  @AdminRoute('reports.read')
+  @ApiOperation({ summary: 'Commentaires masqués à la demande d’une boutique, en attente de décision' })
+  pending() {
+    return this.social.pendingComments();
+  }
+
+  @Post(':id/resolve')
+  @HttpCode(200)
+  @AdminRoute('reports.resolve')
+  @ApiOperation({ summary: 'Supprimer définitivement, ou maintenir et ouvrir une enquête sur la boutique' })
+  resolve(@CurrentAdmin() a: AdminContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ResolveProductCommentDto, @ReqMeta() meta: RequestMeta) {
+    return this.social.resolveComment(a, id, dto.decision, dto.resolution, meta);
   }
 }

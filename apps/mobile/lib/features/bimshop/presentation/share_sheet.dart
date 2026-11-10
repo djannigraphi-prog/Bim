@@ -60,6 +60,7 @@ Future<void> showShareProductSheet(BuildContext context, WidgetRef ref, ShopCard
   if (choice == 'system') {
     try {
       await ref.read(systemShareProvider)(shareText(card), anchor);
+      _countShare(ref, card.id);
     } catch (_) {
       if (context.mounted) showBimSnack(context, 'Impossible d’ouvrir le partage. Réessaie.');
     }
@@ -79,10 +80,17 @@ Future<void> showShareProductSheet(BuildContext context, WidgetRef ref, ShopCard
   try {
     await container.read(messagingApiProvider).sendProduct(picked.id, card.id);
     container.invalidate(conversationsProvider);
+    _countShare(ref, card.id);
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Envoyé à ${picked.title}')));
   } on ApiException catch (e) {
     if (context.mounted) showApiError(context, e);
   }
+}
+
+/// V1-1011-S : compteur ↗ des photos (une fois par personne connectée) ; un échec ne gêne jamais le partage.
+void _countShare(WidgetRef ref, String productId) {
+  if (ref.read(sessionProvider) is! SessionSignedIn) return;
+  Future<void>(() => ref.read(bimShopApiProvider).countShare(productId)).catchError((Object _) {});
 }
 
 class _PickConversation extends ConsumerWidget {

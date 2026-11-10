@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +12,7 @@ import '../../../core/widgets/certified_badge.dart';
 import '../../auth/application/session_controller.dart';
 import '../../auth/presentation/visitor_gate_sheet.dart';
 import '../data/bimshop_api.dart';
+import 'card_menu.dart';
 import 'share_sheet.dart';
 
 /// Prix comme sur la maquette 32 : « 45 000 F ».
@@ -24,7 +27,7 @@ String formatPriceF(int amount) {
 }
 
 /// Rayon des photos de la mosaïque (maquette 32).
-const _mediaRadius = 22.0;
+const _mediaRadius = 16.0;
 
 /// Carte d'un article dans la mosaïque (écrans 32 et 54, maquette 32) : grande photo ou vidéo au format carré ou
 /// portrait, cœur « mettre de côté », compteurs (recommandations, j'aime, avis), bouton panier ; nom et prix dessous.
@@ -106,39 +109,71 @@ class _ShopCardTileState extends ConsumerState<ShopCardTile> {
                   children: [
                     _CardImage(url: c.imageUrl),
                     if (c.video?.url != null) _CardVideo(key: ValueKey('shop-card-video-${c.id}'), url: c.video!.url!),
-                    if (!c.available)
-                      const Positioned(left: 10, top: 10, child: _Badge(text: 'Épuisé', color: BimColors.grey800))
-                    else if (c.video != null)
-                      const Positioned(left: 10, top: 10, child: _Badge(text: '▶ Vidéo', color: Color(0x99000000))),
+                    if (!c.available) const Positioned(left: 10, top: 10, child: _Badge(text: 'Épuisé', color: BimColors.grey800)),
+                    // V1-1011-S : petite pastille vitrée en haut à droite (vidéo ▶ ou article 🛍).
                     Positioned(
                       right: 8,
                       top: 8,
-                      child: _RoundButton(
-                        key: ValueKey('shop-card-favorite-${c.id}'),
-                        tooltip: favorite ? 'Retirer des articles mis de côté' : 'Mettre de côté',
-                        color: Colors.white.withValues(alpha: 0.92),
-                        shape: const CircleBorder(),
-                        onPressed: () => _toggleFavorite(favorite),
-                        child: Icon(favorite ? Icons.favorite : Icons.favorite_border, size: 22, color: favorite ? BimColors.red : BimColors.black),
+                      child: _GlassDot(icon: c.video != null ? Icons.play_arrow_rounded : Icons.shopping_bag_outlined, label: c.video != null ? 'Vidéo' : 'Article'),
+                    ),
+                    // Voile léger en bas, pour lire les compteurs sur toutes les photos.
+                    const Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: 56,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [Color(0x73000000), Color(0x00000000)])),
+                        ),
                       ),
                     ),
-                    // V1 (19/10/2026) : sur la photo, seulement les cœurs et les avis ; tout le reste est dans la fiche.
-                    if (counts.likes > 0 || counts.reviews > 0)
-                      Positioned(left: 8, bottom: 8, right: 52, child: Align(alignment: Alignment.bottomLeft, child: _CountsPill(counts: counts))),
+                    // V1-1011-S : j'aime, commentaires, partages et ⋯, très petits, directement sur la photo.
                     Positioned(
-                      right: 4,
-                      bottom: 4,
-                      child: Builder(
-                        // Contexte du bouton lui-même : la feuille de partage de l'iPad s'ouvre au-dessus de lui.
-                        builder: (button) => _RoundButton(
-                          key: ValueKey('shop-card-share-${c.id}'),
-                          tooltip: 'Partager',
-                          color: Colors.white.withValues(alpha: 0.85),
-                          shape: const CircleBorder(),
-                          visual: 32,
-                          onPressed: () => showShareProductSheet(context, ref, c, origin: shareOrigin(button)),
-                          child: const Icon(Icons.share_outlined, size: 16, color: BimColors.black),
-                        ),
+                      left: 2,
+                      right: 0,
+                      bottom: 0,
+                      child: Row(
+                        children: [
+                          _Interaction(
+                            key: ValueKey('shop-card-favorite-${c.id}'),
+                            tooltip: favorite ? 'Retirer des articles mis de côté' : 'Mettre de côté',
+                            icon: favorite ? Icons.favorite : Icons.favorite_border,
+                            color: favorite ? const Color(0xFFFF4D6A) : BimColors.white,
+                            count: counts.likes,
+                            countKey: 'count-likes',
+                            countLabel: 'j’aime',
+                            onTap: () => _toggleFavorite(favorite),
+                          ),
+                          _Interaction(
+                            tooltip: 'Commentaires',
+                            icon: Icons.chat_bubble_rounded,
+                            count: counts.talk,
+                            countKey: 'count-reviews',
+                            countLabel: counts.hasComments ? 'commentaires' : 'avis',
+                            onTap: open,
+                          ),
+                          Builder(
+                            // Contexte du bouton lui-même : la feuille de partage de l'iPad s'ouvre au-dessus de lui.
+                            builder: (button) => _Interaction(
+                              key: ValueKey('shop-card-share-${c.id}'),
+                              tooltip: 'Partager',
+                              icon: Icons.reply_rounded,
+                              flip: true,
+                              count: counts.shares,
+                              countKey: 'count-shares',
+                              countLabel: 'partages',
+                              onTap: () => showShareProductSheet(context, ref, c, origin: shareOrigin(button)),
+                            ),
+                          ),
+                          const Spacer(),
+                          _Interaction(
+                            key: ValueKey('shop-card-menu-${c.id}'),
+                            tooltip: 'Plus d’options',
+                            icon: Icons.more_horiz_rounded,
+                            onTap: () => showShopCardMenu(context, ref, c),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -196,68 +231,73 @@ class _CardImage extends StatelessWidget {
   }
 }
 
-/// Bouton rond ou carré posé sur la photo, avec une zone de toucher d'au moins 44 px.
-class _RoundButton extends StatelessWidget {
-  const _RoundButton({super.key, required this.tooltip, required this.color, required this.shape, required this.onPressed, required this.child, this.visual = 44});
+/// V1-1011-S — Pastille vitrée discrète (22 px) en haut à droite de la photo : vidéo ou article.
+class _GlassDot extends StatelessWidget {
+  const _GlassDot({required this.icon, required this.label});
 
-  final String tooltip;
-  final Color color;
-  final ShapeBorder shape;
-  final VoidCallback onPressed;
-  final Widget child;
-
-  /// Taille dessinée ; la zone de toucher garde 44 px.
-  final double visual;
+  final IconData icon;
+  final String label;
 
   @override
-  Widget build(BuildContext context) => Tooltip(
-        message: tooltip,
-        child: Semantics(
-          button: true,
-          label: tooltip,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onPressed,
-            child: SizedBox(
-              width: 44,
-              height: 44,
-              child: Center(
-                child: Material(color: color, shape: shape, clipBehavior: Clip.antiAlias, child: SizedBox(width: visual, height: visual, child: Center(child: child))),
-              ),
-            ),
+  Widget build(BuildContext context) => Semantics(
+        label: label,
+        excludeSemantics: true,
+        child: ClipOval(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+            child: Container(width: 22, height: 22, color: const Color(0x61171718), alignment: Alignment.center, child: Icon(icon, size: 13, color: BimColors.white)),
           ),
         ),
       );
 }
 
-/// Pastille des compteurs sur la photo : cœurs (j'aime) et avis ; seuls les compteurs non nuls s'affichent.
-class _CountsPill extends StatelessWidget {
-  const _CountsPill({required this.counts});
-  final ShopCounts counts;
+/// V1-1011-S — Interaction posée sur la photo : petite icône blanche et compteur compact ; zone de toucher de 40 px.
+class _Interaction extends StatelessWidget {
+  const _Interaction({super.key, required this.tooltip, required this.icon, required this.onTap, this.color = BimColors.white, this.count = 0, this.countKey, this.countLabel = '', this.flip = false});
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onTap;
+  final Color color;
+  final int count;
+  final String? countKey;
+  final String countLabel;
+  /// Flèche « Partager » : l'icône « Répondre » retournée.
+  final bool flip;
 
   @override
   Widget build(BuildContext context) {
-    const style = TextStyle(color: BimColors.black, fontWeight: FontWeight.w600, fontSize: 13);
-    Widget item(IconData icon, Color color, int n, String key, String label) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Semantics(
-            label: '$n $label',
-            excludeSemantics: true,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 17, color: color), const SizedBox(width: 3), Text(shopCount(n), key: ValueKey(key), style: style)]),
+    final glyph = Icon(icon, size: 14, color: color, shadows: const [Shadow(color: Color(0x59000000), blurRadius: 3)]);
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: count > 0 ? '$tooltip, ${shopCount(count)} $countLabel' : tooltip,
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 40),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  flip ? Transform.flip(flipX: true, child: glyph) : glyph,
+                  if (count > 0) ...[
+                    const SizedBox(width: 3),
+                    Text(
+                      shopCount(count).replaceAll(' ', ''),
+                      key: countKey == null ? null : ValueKey(countKey),
+                      style: const TextStyle(color: BimColors.white, fontSize: 10.5, fontWeight: FontWeight.w500, shadows: [Shadow(color: Color(0x59000000), blurRadius: 3)]),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
-        );
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(20)),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (counts.likes > 0) item(Icons.favorite, BimColors.red, counts.likes, 'count-likes', 'j’aime'),
-            if (counts.reviews > 0) item(Icons.chat_bubble_outline_rounded, BimColors.black, counts.reviews, 'count-reviews', 'avis'),
-          ],
         ),
       ),
     );
@@ -385,8 +425,8 @@ class ShopCardGrid extends StatelessWidget {
   final bool details;
   final double gap;
 
-  /// Hauteur du texte sous la photo (nom, prix et, si demandé, boutique).
-  double get _textHeight => showShop ? 76 : 58;
+  /// Hauteur du texte sous la photo (nom, prix et, si demandé, boutique) ; rien sous les photos de la mosaïque.
+  double get _textHeight => showShop ? 76 : (details ? 58 : 0);
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -397,7 +437,7 @@ class ShopCardGrid extends StatelessWidget {
           for (final c in cards) {
             final i = heights[0] <= heights[1] ? 0 : 1;
             columns[i].add(c);
-            heights[i] += width / c.mediaAspect + _textHeight + gap * 1.6;
+            heights[i] += width / c.mediaAspect + _textHeight + gap;
           }
           return Row(
             key: const ValueKey('shop-mosaic'),
@@ -409,7 +449,7 @@ class ShopCardGrid extends StatelessWidget {
                   child: Column(
                     children: [
                       for (final c in columns[i])
-                        Padding(padding: EdgeInsets.only(bottom: gap * 1.6), child: ShopCardTile(card: c, showShop: showShop, details: details)),
+                        Padding(padding: EdgeInsets.only(bottom: gap), child: ShopCardTile(card: c, showShop: showShop, details: details)),
                     ],
                   ),
                 ),

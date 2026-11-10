@@ -84,6 +84,7 @@ export class MerchantCatalogService {
     if (dto.description !== undefined) set.description = dto.description.trim() || null;
     if (dto.city !== undefined) set.city = dto.city.trim();
     if (dto.commune !== undefined) set.commune = dto.commune.trim() || null;
+    if (dto.allowPhotoDownload !== undefined) set.allowPhotoDownload = dto.allowPhotoDownload;
     await this.db.update(shops).set(set).where(eq(shops.id, shopId));
     return this.dashboard(shopId, userId, apiBase);
   }
