@@ -266,7 +266,7 @@ class ShopProduct {
         counts: ShopCounts.fromJson(j['counts'], social: j['social']),
         downloadAllowed: (j['downloadAllowed'] ?? false) as bool,
         photoAspect: switch ((j['photos'] as List<dynamic>? ?? const []).firstOrNull) {
-          {'width': final int w, 'height': final int h} when w > 0 && h > 0 => (w / h).clamp(2 / 3, 1.0),
+          {'width': final int w, 'height': final int h} when w > 0 && h > 0 => (w / h).clamp(9 / 16, 1.91),
           _ => 4 / 5,
         },
       );

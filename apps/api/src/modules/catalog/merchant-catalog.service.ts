@@ -338,8 +338,9 @@ export class MerchantCatalogService {
     }
     if (!info.width || !info.height) throw Errors.validation({ fields: { video: ['Vidéo sans image.'] } });
     const ratio = info.width / info.height;
-    if (ratio > 1.02) {
-      throw new AppError('PRODUCT_VIDEO_FORMAT', 'Filme ta vidéo en portrait ou au format carré : le BimShop n’affiche pas de vidéo en paysage.', HttpStatus.BAD_REQUEST, { width: info.width, height: info.height });
+    // V1-1011-S : la vidéo garde son format d'origine, paysage compris, jusqu'à 1,91:1 (au-delà : trop large).
+    if (ratio > PRODUCT_ASPECT.max + 0.02) {
+      throw new AppError('PRODUCT_VIDEO_FORMAT', 'Vidéo trop large : le BimShop affiche les vidéos jusqu’au format 1,91:1 (16:9 compris).', HttpStatus.BAD_REQUEST, { width: info.width, height: info.height });
     }
     if (ratio < VIDEO_MIN_RATIO) {
       throw new AppError('PRODUCT_VIDEO_FORMAT', 'Vidéo trop étroite : filme en portrait (9:16 ou 9:20) ou au format carré.', HttpStatus.BAD_REQUEST, { width: info.width, height: info.height });

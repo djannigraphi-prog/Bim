@@ -24,3 +24,16 @@
 - À trancher avant le code : règle des étoiles par étape (proposition : 1 étoile ≥ 50 % des tâches, 2 ≥ 75 %, 3 = 100 %)
   et passage de la carte actuelle (jours et coffres hebdomadaires) à 6 étapes.
 - Barre du bas : on garde la décision V1-1011-S (Messages · + · BimShop), pas l'icône Accueil de l'image d'idées.
+
+## V1-1011-C — Mise en œuvre de la refonte (10/11/2026)
+
+- Barre du bas V1 : 196 × 44 px, centrée, effet vitre ; le « + » est une simple icône (plus de cercle rouge).
+- Étoiles d'une étape : 1 à 50 %, 2 à 75 %, 3 à 100 % des tâches prévues ; jours du programme regroupés en 6 étapes
+  (moins si le programme a moins de 6 jours). Calcul dans l'app, sans changer les règles du programme.
+- Carte du parcours : décor dessiné et perspective dans l'app (pas d'images générées) ; chaque étape s'ouvre sur son
+  écran (tâches du jour, emploi du temps, journées faites et à venir).
+- Photos et vidéos du BimShop : format d'origine gardé de 9:16 à 1,91:1 (remplace « carré ou portrait » du 19/10).
+  Pas encore de copie de l'original en pleine résolution ni de versions multiples (coût de stockage et de calcul) : à
+  décider avec l'hébergement.
+- Téléchargement : photo avec filigrane (B + nom de la boutique) fabriquée par le serveur ; enregistrée via la feuille
+  de partage du téléphone (pas de nouvelle dépendance). Vidéos : jamais.
