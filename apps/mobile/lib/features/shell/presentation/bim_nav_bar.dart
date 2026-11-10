@@ -23,8 +23,14 @@ class BimNavBar extends StatelessWidget {
 
   static const height = 54.0;
 
+  /// V1 (10/11/2026, V1-1011-S) : barre courte à 3 onglets, centrée, très discrète ; le « + » central est une simple
+  /// icône, sans cercle rouge.
+  static const compactHeight = 44.0;
+  static const compactWidth = 196.0;
+
   @override
   Widget build(BuildContext context) {
+    if (items.length <= 3) return _compact(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     // Effet vitre jour et nuit (demande du fondateur, 07/11/2026) : barre transparente, contenu flouté derrière.
     final bar = dark ? const Color(0x853A3A3E) : const Color(0xB8FFFFFF);
@@ -99,6 +105,72 @@ class BimNavBar extends StatelessWidget {
                   ],
                     );
                   },
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+extension on BimNavBar {
+  Widget _compact(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final bar = dark ? const Color(0x9E2C2C30) : const Color(0xA8FFFFFF);
+    final border = dark ? const Color(0x1AFFFFFF) : const Color(0x12101116);
+    final icon = dark ? const Color(0xFFE6E6EA) : BimColors.grey800;
+    final activeColor = dark ? const Color(0xFFFF4D6A) : BimColors.red;
+    const radius = BorderRadius.all(Radius.circular(BimNavBar.compactHeight / 2));
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 20),
+      child: Center(
+        heightFactor: 1,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            boxShadow: [BoxShadow(color: dark ? const Color(0x4D000000) : const Color(0x14101116), blurRadius: 18, offset: const Offset(0, 5))],
+          ),
+          child: ClipRRect(
+            borderRadius: radius,
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+              child: Container(
+                key: const ValueKey('bim-nav'),
+                width: BimNavBar.compactWidth,
+                height: BimNavBar.compactHeight,
+                decoration: BoxDecoration(color: bar, borderRadius: radius, border: Border.all(color: border, width: BimStroke.hairline)),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    for (var i = 0; i < items.length; i++)
+                      _NavButton(
+                        key: ValueKey('nav-$i'),
+                        label: items[i].label,
+                        selected: i == current,
+                        onTap: () => onTap(i),
+                        child: SizedBox(
+                          width: 52,
+                          height: BimNavBar.compactHeight,
+                          child: Badge(
+                            isLabelVisible: (badges[i] ?? 0) > 0,
+                            label: Text((badges[i] ?? 0) > 99 ? '99+' : '${badges[i] ?? 0}'),
+                            backgroundColor: BimColors.red,
+                            alignment: const AlignmentDirectional(0.5, -0.6),
+                            child: Center(
+                              child: Icon(
+                                i == current ? items[i].active : items[i].icon,
+                                // Le « + » est un peu plus grand pour rester repérable sans cercle.
+                                size: i == centerIndex ? 25 : 20,
+                                color: i == current ? activeColor : icon,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
