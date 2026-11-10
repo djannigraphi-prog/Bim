@@ -269,10 +269,12 @@ export class OffersService {
     return { receiveOffers: receive };
   }
 
-  /** « Recommandé pour toi » (écran 24, projets Premium) : articles en ligne des rubriques liées à la catégorie. */
+  /** « Recommandé pour toi » (écran 24) : articles en ligne des rubriques liées à la catégorie. Réservé aux projets
+   * Premium si `offers.recommendations_premium_only` (V1 : ouvert à tous, Premium étant masqué). */
   async recommendations(userId: string, projectId: string, apiBase: string) {
     const p = await this.ownProject(userId, projectId);
-    if (p.mode !== 'premium') return { premiumOnly: true, items: [] };
+    const premiumOnly = (await this.settings.get<boolean>('offers.recommendations_premium_only'))?.value !== false;
+    if (premiumOnly && p.mode !== 'premium') return { premiumOnly: true, items: [] };
     const codes = (await this.db.select({ code: projectCategoryRubriques.shopCategoryCode }).from(projectCategoryRubriques).where(eq(projectCategoryRubriques.projectCategoryCode, p.categoryCode))).map(
       (r) => r.code,
     );

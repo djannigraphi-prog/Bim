@@ -9,6 +9,12 @@ describe('règles des réglages administrables', () => {
     expect(validateSettingValue('age.min_registration', 16.5)).not.toBeNull();
   });
 
+  it('fonctionnalités de la V1 : un booléen pour chacune', () => {
+    expect(validateSettingValue('app.features', { feed: false, stories: false, reels: false, lives: false, coins: false })).toBeNull();
+    expect(validateSettingValue('app.features', { feed: false })).not.toBeNull();
+    expect(validateSettingValue('app.features', { feed: 'non', stories: false, reels: false, lives: false, coins: false })).not.toBeNull();
+  });
+
   it('projets : limite, durées, heures', () => {
     expect(validateSettingValue('projects.max_active', 5)).toBeNull();
     expect(validateSettingValue('projects.max_active', 0)).not.toBeNull();

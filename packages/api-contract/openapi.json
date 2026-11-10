@@ -10,7 +10,7 @@
             "description": ""
           }
         },
-        "summary": "Versions de l’app par plateforme : recommandée (rappel non bloquant) et minimale (blocage, strict nécessaire) ; null : rien",
+        "summary": "Versions de l’app (recommandée, minimale), fonctionnalités ouvertes (V1-1011) et canaux d’envoi des codes disponibles",
         "tags": [
           "Application"
         ]

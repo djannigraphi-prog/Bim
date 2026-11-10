@@ -163,7 +163,7 @@ class _Map extends ConsumerWidget {
             margin: const EdgeInsets.fromLTRB(BimSpacing.screen, BimSpacing.sm, BimSpacing.screen, 0),
             padding: const EdgeInsets.all(BimSpacing.md),
             decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
+              color: theme.colorScheme.surfaceContainerLow,
               borderRadius: BorderRadius.circular(BimRadius.card),
               boxShadow: const [BoxShadow(color: Color(0x1A000000), blurRadius: 12, offset: Offset(0, 4))],
             ),

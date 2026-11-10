@@ -20,7 +20,7 @@ describe('Version minimale de l’app (e2e)', () => {
   it('aucun minimum (défaut) : toute version passe ; configuration publique', async () => {
     const u = await registerAndActivate(h);
     await h.http().get('/v1/me').set(bearer(u.tokens.accessToken)).set('x-bim-platform', 'android').set('x-bim-app-version', '0.0.1').expect(200);
-    expect((await h.http().get('/v1/app/config').expect(200)).body).toEqual({ minVersion: { android: null, ios: null }, recommendedVersion: { android: null, ios: null } });
+    expect((await h.http().get('/v1/app/config').expect(200)).body).toMatchObject({ minVersion: { android: null, ios: null }, recommendedVersion: { android: null, ios: null } });
   });
 
   it('L7-09 version recommandée : rappel non bloquant (en-tête), toutes les fonctionnalités restent accessibles', async () => {

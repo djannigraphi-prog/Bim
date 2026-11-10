@@ -196,6 +196,8 @@ jobs:
           npm ci
           npm run build
           node dist/database/migrate.js
+          # V1-1011 : ce parcours de bout en bout couvre aussi les fonctionnalités masquées en V1 (fil, Lives…).
+          psql "$DATABASE_URL" -c "update app_settings set value = '{\"feed\": true, \"stories\": true, \"reels\": true, \"lives\": true, \"coins\": true}'::jsonb where key = 'app.features'"
           nohup node dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 &
           nohup python3 ../../.github/scripts/otp-relay.py "$RUNNER_TEMP/api.log" 3999 "$RUNNER_TEMP/android-shots" > "$RUNNER_TEMP/relay.log" 2>&1 &
           for i in $(seq 1 30); do curl -sf localhost:3000/health && break; sleep 1; done

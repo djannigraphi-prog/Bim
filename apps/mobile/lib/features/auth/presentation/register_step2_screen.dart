@@ -158,7 +158,7 @@ class _InterestChip extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: kBimMinTouch),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? BimColors.red : scheme.surface,
+            color: selected ? BimColors.red : scheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(BimRadius.chip),
             border: Border.all(color: selected ? BimColors.red : scheme.outline, width: 1.5),
           ),

@@ -3,6 +3,8 @@
  * pour qu'une faute de frappe ne puisse pas ouvrir une fonctionnalité à tort (ex. âge minimum à 1 an).
  * null = « règle non décidée » : la fonctionnalité reste fermée (F15).
  */
+import { FEATURES } from '../settings/features';
+
 type Rule = (v: unknown) => string | null;
 
 const intIn = (min: number, max: number, nullable = false): Rule => (v) =>
@@ -73,6 +75,7 @@ const RULES: Array<[RegExp, Rule]> = [
   // Conservation des pièces d'identité : null tant qu'elle n'est pas validée (aucune suppression).
   [/^kyc\.document_retention_days$/, intIn(30, 3650, true)],
   [/^offers\.max_per_shop_per_day$/, intIn(1, 500)],
+  [/^offers\.recommendations_premium_only$/, (v) => (typeof v === 'boolean' ? null : 'true ou false.')],
   [/^messages\.daily_limit$/, intIn(1, 10000)],
   [/^messages\.new_conversations_daily_limit$/, intIn(1, 500)],
   // Conservation des messages privés : null tant qu'elle n'est pas validée (aucune suppression).
@@ -108,6 +111,13 @@ const RULES: Array<[RegExp, Rule]> = [
   [/^coins\.withdraw_min$/, intIn(100, 1_000_000)],
   // V1 : « Autre montant » à l'achat de pièces.
   [/^coins\.custom_(min|max)$/, intIn(1, 10_000_000)],
+  [
+    /^app\.features$/,
+    (v) =>
+      v && typeof v === 'object' && !Array.isArray(v) && FEATURES.every((k) => typeof (v as Record<string, unknown>)[k] === 'boolean')
+        ? null
+        : `true ou false pour chacune : ${FEATURES.join(', ')}.`,
+  ],
   [/^reels\.max_seconds$/, intIn(5, 180)],
   [/^reels\.daily_limit$/, intIn(1, 100)],
   [/^coins\.withdraw_daily_cap$/, intIn(1_000, 100_000_000)],

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/app_features.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/tokens.dart';
@@ -137,7 +138,7 @@ class _MerchantSpaceScreenState extends ConsumerState<MerchantSpaceScreen> {
                     if (d.can('products.edit'))
                       _Action(key: const ValueKey('action-article'), icon: Icons.add_rounded, label: 'Article', bg: BimColors.black, fg: BimColors.white, onTap: () => context.push('/shop/products/new')),
                     // Lot 10 : Live vente réservé au propriétaire (contrôlé aussi par le serveur).
-                    if (d.isOwner)
+                    if (d.isOwner && ref.watch(appFeaturesProvider).lives)
                       _Action(
                       icon: Icons.videocam_outlined,
                       label: 'Live',

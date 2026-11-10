@@ -166,7 +166,7 @@ class _ShopProductScreenState extends ConsumerState<ShopProductScreen> {
                     // Le bouton garde sa taille de toucher (48 px) : un cercle de 40 px le masquait.
                     // Maquette 34 : bouton carré arrondi, comme le retour.
                     child: Material(
-                      color: scheme.surface,
+                      color: scheme.surfaceContainerLow,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       child: IconButton(
                         key: const ValueKey('favorite'),
@@ -335,7 +335,7 @@ class _ShopProductScreenState extends ConsumerState<ShopProductScreen> {
                             if (!_merchantSpace)
                               OutlinedButton(
                                 key: const ValueKey('product-chat'),
-                                style: OutlinedButton.styleFrom(backgroundColor: scheme.surface, side: BorderSide(color: scheme.outline), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                                style: OutlinedButton.styleFrom(backgroundColor: scheme.surfaceContainerLow, side: BorderSide(color: scheme.outline), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                                 onPressed: () => _signedIn ? openShopConversation(context, ref, p.shop.slug, productId: p.id) : showVisitorGate(context, ref),
                                 child: const Text('Contacter'),
                               )

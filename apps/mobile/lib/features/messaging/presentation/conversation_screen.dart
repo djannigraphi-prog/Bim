@@ -444,7 +444,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                         )
                       : ColoredBox(
                           // Maquette 48 : fond beige clair derrière les bulles.
-                          color: theme.brightness == Brightness.dark ? theme.colorScheme.surface : const Color(0xFFF2F0EC),
+                          color: theme.brightness == Brightness.dark ? theme.colorScheme.surfaceContainerLow : const Color(0xFFF2F0EC),
                           child: ListView.builder(
                           key: const ValueKey('messages-list'),
                           reverse: true,

@@ -77,7 +77,7 @@ class ProjectCard extends StatelessWidget {
             ? 'En pause'
             : 'Jour ${p.currentDay} sur ${p.durationDays}';
     return Material(
-      color: scheme.surface,
+      color: scheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(BimRadius.card),
       child: InkWell(
         borderRadius: BorderRadius.circular(BimRadius.card),

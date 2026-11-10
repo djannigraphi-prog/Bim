@@ -16,5 +16,11 @@ export default async function globalSetup(): Promise<void> {
   await admin.end();
   const url = withDatabase(testAdminUrl(), name);
   await runMigrations(url);
+  // V1-1011 : la V1 masque plusieurs fonctionnalités (app.features). Les tests e2e les gardent toutes ouvertes pour
+  // continuer à les vérifier ; features.e2e-spec.ts vérifie la fermeture.
+  const db = new Client({ connectionString: url });
+  await db.connect();
+  await db.query(`update app_settings set value = '{"feed": true, "stories": true, "reels": true, "lives": true, "coins": true}'::jsonb where key = 'app.features'`);
+  await db.end();
   writeFileSync(STATE_FILE, JSON.stringify({ name, url }));
 }

@@ -371,7 +371,7 @@ class _ModeCard extends StatelessWidget {
           duration: BimDurations.fast,
           padding: const EdgeInsets.all(BimSpacing.lg),
           decoration: BoxDecoration(
-            color: selected ? BimColors.redSoft.withValues(alpha: theme.brightness == Brightness.dark ? 0.15 : 0.5) : scheme.surface,
+            color: selected ? BimColors.redSoft.withValues(alpha: theme.brightness == Brightness.dark ? 0.15 : 0.5) : scheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(BimRadius.card),
             border: Border.all(color: selected ? BimColors.red : scheme.outline, width: selected ? 2 : 1.5),
           ),
@@ -444,7 +444,7 @@ class _BudgetButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? scheme.onSurface : scheme.surface,
+            color: selected ? scheme.onSurface : scheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(BimRadius.chip),
             border: Border.all(color: selected ? scheme.onSurface : scheme.outline),
           ),
@@ -811,7 +811,7 @@ class _RoundButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: primary ? BimColors.red : Theme.of(context).colorScheme.surface,
+        color: primary ? BimColors.red : Theme.of(context).colorScheme.surfaceContainerLow,
         shape: CircleBorder(side: primary ? const BorderSide(color: BimColors.white, width: 4) : BorderSide.none),
         elevation: 2,
         child: InkWell(

@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/app_features.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/util/app_foreground.dart';
 import '../../../core/widgets/brand.dart';
@@ -15,6 +16,8 @@ import '../../lives/presentation/lives_view.dart';
 import '../../messaging/data/messaging_api.dart';
 import '../../messaging/presentation/messages_view.dart';
 import '../../notifications/data/inbox_api.dart';
+import '../../orders/presentation/order_screens.dart';
+import '../../projects/presentation/my_projects_screen.dart';
 import '../../social/presentation/feed_view.dart';
 import 'bim_nav_bar.dart';
 
@@ -63,13 +66,19 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     super.dispose();
   }
 
-  static const _tabs = [
-    (icon: Icons.home_outlined, active: Icons.home_rounded, label: 'Accueil', lot: 'Le fil d’actualité, les stories et les Reels'),
-    (icon: Icons.chat_bubble_outline_rounded, active: Icons.chat_bubble_rounded, label: 'Messages', lot: 'La messagerie'),
-    (icon: Icons.add_rounded, active: Icons.add_rounded, label: 'Nouveau projet', lot: ''),
-    (icon: Icons.sensors_rounded, active: Icons.sensors_rounded, label: 'Live', lot: 'Les Lives'),
-    (icon: Icons.shopping_bag_outlined, active: Icons.shopping_bag_rounded, label: 'BimShop', lot: 'Le BimShop'),
-  ];
+  /// Onglets selon les fonctionnalités ouvertes (V1-1011) : en V1 « Projet + BimShop », Projets remplace l'Accueil
+  /// (fil d'actualité masqué) et Commandes remplace Live (Lives masqués). Mêmes positions, même barre.
+  static List<({IconData icon, IconData active, String label, String lot, String id})> _tabsFor(AppFeatures f) => [
+        f.feed
+            ? (icon: Icons.home_outlined, active: Icons.home_rounded, label: 'Accueil', lot: 'Le fil d’actualité, les stories et les Reels', id: 'feed')
+            : (icon: Icons.flag_outlined, active: Icons.flag_rounded, label: 'Projets', lot: 'Tes projets', id: 'projects'),
+        (icon: Icons.chat_bubble_outline_rounded, active: Icons.chat_bubble_rounded, label: 'Messages', lot: 'La messagerie', id: 'messages'),
+        (icon: Icons.add_rounded, active: Icons.add_rounded, label: 'Nouveau projet', lot: '', id: 'new'),
+        f.lives
+            ? (icon: Icons.sensors_rounded, active: Icons.sensors_rounded, label: 'Live', lot: 'Les Lives', id: 'lives')
+            : (icon: Icons.receipt_long_outlined, active: Icons.receipt_long_rounded, label: 'Commandes', lot: 'Tes commandes', id: 'orders'),
+        (icon: Icons.shopping_bag_outlined, active: Icons.shopping_bag_rounded, label: 'BimShop', lot: 'Le BimShop', id: 'shop'),
+      ];
 
   bool get _visitor => ref.read(sessionProvider) is! SessionSignedIn;
 
@@ -83,7 +92,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       }
       return;
     }
-    if ((i == 1 || i == 3) && _visitor) {
+    if ((i == 1 || i == 3 || (i == 0 && !ref.read(appFeaturesProvider).feed)) && _visitor) {
       showVisitorGate(context, ref);
       return;
     }
@@ -96,7 +105,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
-    final tab = _tabs[_tab];
+    final features = ref.watch(appFeaturesProvider);
+    final tabs = _tabsFor(features);
+    final tab = tabs[_tab];
     // Pastille de la cloche : notifications pas encore vues (lot 2, écran 17).
     final unread = session is SessionSignedIn ? (ref.watch(inboxUnreadProvider).valueOrNull ?? 0) : 0;
     final messagesUnread = session is SessionSignedIn ? ref.watch(messagesUnreadProvider).valueOrNull : null;
@@ -113,7 +124,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         title: BimLogo(height: 36, color: Theme.of(context).brightness == Brightness.dark ? BimLogoColor.white : BimLogoColor.red),
         actions: [
           // Maquette 10 : Reels (clap), recherche, notifications.
-          if (_tab == 0)
+          if (tab.id == 'feed' && features.reels)
             IconButton(
               key: const ValueKey('open-reels'),
               tooltip: 'Reels',
@@ -147,11 +158,15 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       // Lot 5-C : l'onglet BimShop (écran 32), visiteurs compris.
       body: NotificationListener<UserScrollNotification>(
         onNotification: _onScroll,
-        child: _tab == 0
+        child: tab.id == 'feed'
           ? FeedView(visitor: session is! SessionSignedIn)
+          : tab.id == 'projects'
+              ? (session is SessionSignedIn ? const MyProjectsView() : const _VisitorProjects())
+          : tab.id == 'orders' && session is SessionSignedIn
+              ? const MyOrdersView(showBack: false)
           : _tab == 1 && session is SessionSignedIn
               ? const MessagesView()
-              : _tab == 3 && session is SessionSignedIn
+              : tab.id == 'lives' && session is SessionSignedIn
               ? const LivesView()
               : _tab == 4
               ? BimShopView(visitor: session is! SessionSignedIn)
@@ -177,7 +192,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         duration: BimDurations.fast,
         curve: Curves.easeOut,
         child: BimNavBar(
-          items: [for (final t in _tabs) (icon: t.icon, active: t.active, label: t.label)],
+          items: [for (final t in tabs) (icon: t.icon, active: t.active, label: t.label)],
           current: _tab,
           onTap: _onTap,
           badges: {1: messagesBadge},
@@ -185,4 +200,32 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       ),
     );
   }
+}
+
+/// V1 : onglet Projets pour une personne pas encore connectée.
+class _VisitorProjects extends ConsumerWidget {
+  const _VisitorProjects();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(BimSpacing.xl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Peni(pose: PeniPose.happy, size: 110),
+              const SizedBox(height: BimSpacing.lg),
+              Text('Quel est ton objectif ?', style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
+              const SizedBox(height: BimSpacing.sm),
+              Text(
+                'Crée ton projet : Peni te propose un programme, et tu trouves sur BimShop ce qu’il te faut pour l’atteindre.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: BimSpacing.lg),
+              FilledButton(onPressed: () => showVisitorGate(context, ref), child: const Text('Créer mon projet')),
+            ],
+          ),
+        ),
+      );
 }
