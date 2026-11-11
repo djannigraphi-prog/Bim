@@ -161,7 +161,7 @@ void main() {
       expect(android.actions!.last.showsUserInterface, isFalse);
       // Pose inconnue : jamais de ressource manquante, avatar joyeux.
       expect((PluginLocalNotifier.details('inconnue', body: 'x', at: at).android!.largeIcon! as DrawableResourceAndroidBitmap).data,
-          'peni_notif_happy');
+          'peni_notif_happy',);
     });
 
     test('Android : conversation dont Peni est l’expéditrice, avec son avatar (avatar à gauche, comme la maquette)', () {

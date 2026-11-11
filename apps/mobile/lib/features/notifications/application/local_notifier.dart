@@ -235,7 +235,7 @@ class PluginLocalNotifier implements LocalNotifier {
             DarwinNotificationCategory(iosCategory, actions: [
               DarwinNotificationAction.plain(actionGo, 'J’y vais !', options: {DarwinNotificationActionOption.foreground}),
               DarwinNotificationAction.plain(actionLater, 'Plus tard'),
-            ]),
+            ],),
           ],
         ),
       ),

@@ -165,7 +165,6 @@ abstract final class BimTheme {
         labelStyle: TextStyle(fontFamily: fontFamily, fontSize: 13, fontWeight: FontWeight.w500, color: onBackground),
         secondaryLabelStyle: TextStyle(fontFamily: fontFamily, fontSize: 13, fontWeight: FontWeight.w600, color: background),
         padding: const EdgeInsets.symmetric(horizontal: 4),
-        visualDensity: VisualDensity.compact,
       ),
       listTileTheme: ListTileThemeData(
         dense: true,

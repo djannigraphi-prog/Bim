@@ -10,7 +10,6 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/brand.dart';
 import '../application/projects_providers.dart';
 import '../application/stages.dart';
-import '../data/projects_models.dart';
 
 /// V1-1011-P — Parcours en étapes, façon carte de jeu : le début en bas, la fin (coffre BIM) en haut, Peni sur
 /// l'étape en cours. Dans « Mon parcours », un aperçu ([JourneyPreview]) ; un toucher ouvre la carte complète en
@@ -72,7 +71,7 @@ class JourneyMap extends StatelessWidget {
                 top: c.dy - JourneyNode.height / 2,
                 child: JourneyNode(key: ValueKey('stage-${s.number}'), stage: s, onTap: onStage == null ? null : () => onStage!(s)),
               );
-            }),
+            },),
           if (current != null)
             Builder(builder: (context) {
               final c = _centerOf(current.number - 1, count, width);
@@ -90,7 +89,7 @@ class JourneyMap extends StatelessWidget {
                         ),
                 ),
               );
-            }),
+            },),
         ],
       ),
     );
@@ -335,7 +334,7 @@ class JourneyPreview extends StatelessWidget {
               final mapH = _mapHeight(stages.length);
               final focus = current == null ? mapH : _centerOf(current.number - 1, stages.length, w).dy;
               // On montre l'étape en cours un peu sous le milieu, pour voir aussi les étapes suivantes.
-              final top = (focus - height * 0.62).clamp(0.0, math.max(0.0, mapH - height));
+              final top = (focus - height * 0.62).clamp(0.0, math.max(0.0, mapH - height)).toDouble();
               return Stack(
                 children: [
                   const Positioned.fill(child: JourneyBackdrop()),
@@ -364,7 +363,7 @@ class JourneyPreview extends StatelessWidget {
                   ),
                 ],
               );
-            }),
+            },),
           ),
         ),
       ),
@@ -406,7 +405,7 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> with SingleTicker
     final mapH = _mapHeight(stages.length);
     // Défilement inversé : 0 = bas de la carte (début). On ouvre sur l'étape en cours.
     final fromBottom = current == null ? 0.0 : mapH - _centerOf(current.number - 1, stages.length, width).dy;
-    final initial = (fromBottom - viewport * 0.45).clamp(0.0, math.max(0.0, mapH - viewport));
+    final initial = (fromBottom - viewport * 0.45).clamp(0.0, math.max(0.0, mapH - viewport)).toDouble();
     _offset = initial;
     return _scroll = ScrollController(initialScrollOffset: initial)
       ..addListener(() {
@@ -462,7 +461,7 @@ class _JourneyScreenState extends ConsumerState<JourneyScreen> with SingleTicker
                 ),
               ],
             );
-          });
+          },);
         },
       ),
     );

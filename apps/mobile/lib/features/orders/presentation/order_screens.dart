@@ -104,7 +104,7 @@ class MyOrdersView extends ConsumerWidget {
                 child: Row(children: [
                   if (showBack) ...[const BimBackButton(), const SizedBox(width: BimSpacing.sm)],
                   Text('Mes commandes', style: Theme.of(context).textTheme.titleLarge),
-                ]),
+                ],),
               ),
               Expanded(
                 child: _listBody(
