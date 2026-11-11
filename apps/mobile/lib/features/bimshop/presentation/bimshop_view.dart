@@ -25,14 +25,24 @@ class BimShopView extends ConsumerStatefulWidget {
 }
 
 class _BimShopViewState extends ConsumerState<BimShopView> {
-  late final _search = TextEditingController(text: ref.read(bimShopQueryProvider).q);
+  late final TextEditingController _search;
   final _searchFocus = FocusNode();
 
   /// V1-1011-S : la recherche ne s'affiche qu'après un toucher sur la loupe.
-  late bool _searchOpen = ref.read(bimShopQueryProvider).q.isNotEmpty;
+  late bool _searchOpen;
 
   /// En-tête et rubriques cachés pendant le défilement, de retour dès qu'il s'arrête.
   bool _chromeHidden = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Créés ici et non à la première lecture : sinon, sans recherche ouverte, le champ serait
+    // créé au moment de la fermeture de l'écran, quand « ref » n'est plus utilisable.
+    final q = ref.read(bimShopQueryProvider).q;
+    _search = TextEditingController(text: q);
+    _searchOpen = q.isNotEmpty;
+  }
 
   @override
   void dispose() {

@@ -135,6 +135,14 @@ class _ShopCardTileState extends ConsumerState<ShopCardTile> {
                       bottom: 0,
                       child: Row(
                         children: [
+                          // Sur une carte étroite, les trois compteurs rétrécissent ensemble au lieu de déborder.
+                          Expanded(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
                           _Interaction(
                             key: ValueKey('shop-card-favorite-${c.id}'),
                             tooltip: favorite ? 'Retirer des articles mis de côté' : 'Mettre de côté',
@@ -166,7 +174,10 @@ class _ShopCardTileState extends ConsumerState<ShopCardTile> {
                               onTap: () => showShareProductSheet(context, ref, c, origin: shareOrigin(button)),
                             ),
                           ),
-                          const Spacer(),
+                                ],
+                              ),
+                            ),
+                          ),
                           _Interaction(
                             key: ValueKey('shop-card-menu-${c.id}'),
                             tooltip: 'Plus d’options',
@@ -290,7 +301,7 @@ class _Interaction extends StatelessWidget {
                     const SizedBox(width: 3),
                     Text(
                       shopCount(count).replaceAll(' ', ''),
-                      key: countKey == null ? null : ValueKey(countKey),
+                      key: countKey == null ? null : ValueKey<String>(countKey!),
                       style: const TextStyle(color: BimColors.white, fontSize: 10.5, fontWeight: FontWeight.w500, shadows: [Shadow(color: Color(0x59000000), blurRadius: 3)]),
                     ),
                   ],
