@@ -16,6 +16,7 @@ import { configureApp } from '../bootstrap';
 import { uuidv7 } from '../common/uuid';
 import { loadConfig } from '../config/config';
 import { DeliveryService } from '../modules/delivery/delivery.service';
+import { FeaturesService } from '../modules/settings/features';
 import { DEMO_ACCOUNTS, DEMO_PASSWORD, DemoKey } from './accounts';
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -38,6 +39,8 @@ async function main() {
   await app.listen(0, '127.0.0.1');
   const base = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;
   const delivery = app.get(DeliveryService);
+  // V1-1011 : une fonctionnalité fermée refuse ses routes (FEATURE_DISABLED). La démo ne crée que ce qui est ouvert.
+  const open = await app.get(FeaturesService).all();
 
   const call = async (method: string, path: string, opts: { token?: string; body?: unknown; form?: FormData } = {}): Promise<Json> => {
     const headers: Record<string, string> = {};
@@ -62,11 +65,11 @@ async function main() {
   }
   const users = Object.fromEntries((await pool.query('select id, username from users where username = any($1)', [DEMO_ACCOUNTS.map((a) => a.username)])).rows.map((r) => [r.username, r.id]));
 
-  // 2. Publications d'Awa (photos aux couleurs de la marque), abonnements, j'aime, commentaires.
+  // 2. Abonnements ; publications d'Awa (photos aux couleurs de la marque), j'aime et commentaires si le fil est ouvert.
   const posts: string[] = [];
   const texts = ['Semaine 3 de ma routine sport : je lâche rien 💪', 'Nouvelle coiffure pour le mariage de ma cousine ✨', 'Mon BIM du mois : objectif atteint !'];
   const colors: Array<[number, number, number]> = [[242, 13, 58], [255, 200, 61], [16, 17, 22]];
-  for (const [i, text] of texts.entries()) {
+  for (const [i, text] of (open.feed ? texts : []).entries()) {
     const form = new FormData();
     form.append('text', text);
     form.append('visibility', 'public');
@@ -77,13 +80,17 @@ async function main() {
   await call('PUT', '/v1/people/awa.demo/follow', { token: tokens.aminata });
   await call('PUT', '/v1/people/koffi.demo/follow', { token: tokens.awa });
   for (const p of posts) await call('PUT', `/v1/posts/${p}/like`, { token: tokens.koffi });
-  await call('POST', `/v1/posts/${posts[0]}/comments`, { token: tokens.koffi, body: { text: 'Bravo Awa, tu m’inspires !' } });
-  await call('POST', `/v1/posts/${posts[1]}/comments`, { token: tokens.aminata, body: { text: 'Superbe ! Passe à la boutique 😉' } });
+  if (posts.length) {
+    await call('POST', `/v1/posts/${posts[0]}/comments`, { token: tokens.koffi, body: { text: 'Bravo Awa, tu m’inspires !' } });
+    await call('POST', `/v1/posts/${posts[1]}/comments`, { token: tokens.aminata, body: { text: 'Superbe ! Passe à la boutique 😉' } });
+  }
 
   // 3. Premium (simulé) pour Awa ; 10 000 pièces (simulées) pour Koffi, qui encourage Awa.
   await call('POST', '/v1/premium/subscribe', { token: tokens.awa, body: { channel: 'demo' } });
-  await call('POST', '/v1/wallet/purchases', { token: tokens.koffi, body: { coins: 10000, channel: 'demo', idempotencyKey: 'demo-seed-buy-1' } });
-  await call('POST', '/v1/coins/gifts', { token: tokens.koffi, body: { targetType: 'post', targetId: posts[0], giftCode: 'chest_s', quantity: 2, idempotencyKey: 'demo-seed-gift-1' } });
+  if (open.coins) {
+    await call('POST', '/v1/wallet/purchases', { token: tokens.koffi, body: { coins: 10000, channel: 'demo', idempotencyKey: 'demo-seed-buy-1' } });
+    if (posts.length) await call('POST', '/v1/coins/gifts', { token: tokens.koffi, body: { targetType: 'post', targetId: posts[0], giftCode: 'chest_s', quantity: 2, idempotencyKey: 'demo-seed-gift-1' } });
+  }
 
   // 4. Boutique d'Aminata (validée directement : aucune pièce d'identité réelle dans la démo) et trois articles.
   const shopId = uuidv7();
@@ -112,9 +119,9 @@ async function main() {
   // 5. Live programmé demain à 18 h (Awa).
   const tomorrow = new Date(Date.now() + 86_400_000);
   tomorrow.setHours(18, 0, 0, 0);
-  await call('POST', '/v1/lives', { token: tokens.awa, body: { title: 'Ma routine beauté en direct', scheduledAt: tomorrow.toISOString() } });
+  if (open.lives) await call('POST', '/v1/lives', { token: tokens.awa, body: { title: 'Ma routine beauté en direct', scheduledAt: tomorrow.toISOString() } });
 
-  console.log(`Données de démo créées : ${DEMO_ACCOUNTS.length} comptes, ${posts.length} publications, ${productIds.length} articles, 1 Live programmé.`);
+  console.log(`Données de démo créées : ${DEMO_ACCOUNTS.length} comptes, ${posts.length} publications, ${productIds.length} articles, ${open.lives ? 1 : 0} Live programmé.`);
   await app.close();
   await pool.end();
 }

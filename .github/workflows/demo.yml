@@ -62,6 +62,9 @@ jobs:
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
+          # Même version que le poste de compilation du fondateur. Flutter 3.50 demande une migration
+          # (package material_ui, Android Gradle Plugin 9.1.1) à faire dans un lot à part.
+          flutter-version: 3.47.9
       - run: flutter pub get
       - name: Paquets Android lourds (versions et clés du cache)
         id: android-pkgs
