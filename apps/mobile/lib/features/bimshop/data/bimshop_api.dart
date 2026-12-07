@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show Options, ResponseType;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
@@ -67,21 +68,68 @@ class ShopVideo {
 
 /// V1 — Compteurs publics d'un article : recommandations, j'aime, avis (jamais de note moyenne, A17).
 class ShopCounts {
-  const ShopCounts({this.recommendations = 0, this.likes = 0, this.reviews = 0});
+  const ShopCounts({this.recommendations = 0, this.likes = 0, this.reviews = 0, this.comments = 0, this.shares = 0, this.hasComments = false});
 
   final int recommendations;
   final int likes;
   final int reviews;
+  /// V1-1011-S : commentaires visibles et partages (compteurs 💬 et ↗ sur la photo).
+  final int comments;
+  final int shares;
+  /// Le serveur envoie les commentaires (sinon, 💬 compte les avis, comme avant).
+  final bool hasComments;
+
+  /// Nombre affiché à côté de la bulle : les commentaires, ou les avis avec un serveur plus ancien.
+  int get talk => hasComments ? comments : reviews;
 
   bool get isEmpty => recommendations == 0 && likes == 0 && reviews == 0;
 
-  ShopCounts copyWith({int? recommendations, int? likes, int? reviews}) =>
-      ShopCounts(recommendations: recommendations ?? this.recommendations, likes: likes ?? this.likes, reviews: reviews ?? this.reviews);
+  ShopCounts copyWith({int? recommendations, int? likes, int? reviews, int? comments, int? shares}) => ShopCounts(
+        recommendations: recommendations ?? this.recommendations,
+        likes: likes ?? this.likes,
+        reviews: reviews ?? this.reviews,
+        comments: comments ?? this.comments,
+        shares: shares ?? this.shares,
+        hasComments: hasComments || comments != null,
+      );
 
-  factory ShopCounts.fromJson(Object? j) {
-    if (j is! Map<String, dynamic>) return const ShopCounts();
-    return ShopCounts(recommendations: (j['recommendations'] ?? 0) as int, likes: (j['likes'] ?? 0) as int, reviews: (j['reviews'] ?? 0) as int);
+  factory ShopCounts.fromJson(Object? j, {Object? social}) {
+    final s = social is Map<String, dynamic> ? social : null;
+    if (j is! Map<String, dynamic>) return ShopCounts(comments: (s?['comments'] ?? 0) as int, shares: (s?['shares'] ?? 0) as int, hasComments: s != null);
+    return ShopCounts(
+      recommendations: (j['recommendations'] ?? 0) as int,
+      likes: (j['likes'] ?? 0) as int,
+      reviews: (j['reviews'] ?? 0) as int,
+      comments: (s?['comments'] ?? 0) as int,
+      shares: (s?['shares'] ?? 0) as int,
+      hasComments: s != null,
+    );
   }
+}
+
+/// V1-1011-S — Commentaire public sous un article (ne se supprime pas).
+class ShopComment {
+  const ShopComment({required this.id, required this.text, required this.createdAt, required this.username, required this.fullName, this.reviewed = false});
+
+  factory ShopComment.fromJson(Map<String, dynamic> j) {
+    final a = (j['author'] ?? const <String, dynamic>{}) as Map<String, dynamic>;
+    return ShopComment(
+      id: j['id'] as String,
+      text: j['text'] as String,
+      createdAt: DateTime.parse(j['createdAt'] as String),
+      username: (a['username'] ?? '') as String,
+      fullName: (a['fullName'] ?? '') as String,
+      reviewed: (j['reviewed'] ?? false) as bool,
+    );
+  }
+
+  final String id;
+  final String text;
+  final DateTime createdAt;
+  final String username;
+  final String fullName;
+  /// Signalé par la boutique puis maintenu par l'équipe BIM après vérification.
+  final bool reviewed;
 }
 
 /// Nombre court (« 986 », « 2,4 k », « 10 k »), comme sur la maquette 32.
@@ -125,12 +173,13 @@ class ShopCard {
   final bool available;
   final ShopRef shop;
 
-  /// Rapport largeur / hauteur affiché dans la mosaïque : entre 2:3 (portrait) et 1:1 (carré) ; 4:5 sans taille connue.
+  /// Rapport largeur / hauteur affiché dans la mosaïque. V1-1011-S : la publication garde ses proportions (portrait,
+  /// carré, paysage, vidéo verticale) ; seuls les formats extrêmes sont bornés (9:16 à 1,91:1). 4:5 sans taille connue.
   double get mediaAspect {
     final w = video?.width ?? imageWidth;
     final h = video?.height ?? imageHeight;
     if (w == null || h == null || w <= 0 || h <= 0) return 4 / 5;
-    return (w / h).clamp(2 / 3, 1.0);
+    return (w / h).clamp(9 / 16, 1.91);
   }
 
   factory ShopCard.fromJson(Map<String, dynamic> j) => ShopCard(
@@ -143,7 +192,7 @@ class ShopCard {
         imageWidth: j['imageWidth'] as int?,
         imageHeight: j['imageHeight'] as int?,
         video: ShopVideo.fromJson(j['video']),
-        counts: ShopCounts.fromJson(j['counts']),
+        counts: ShopCounts.fromJson(j['counts'], social: j['social']),
         available: (j['available'] ?? false) as bool,
         shop: ShopRef.fromJson(j['shop'] as Map<String, dynamic>),
       );
@@ -168,7 +217,11 @@ class ShopProduct {
     this.video,
     this.counts = const ShopCounts(),
     this.photoAspect = 4 / 5,
+    this.downloadAllowed = false,
   });
+
+  /// V1-1011-S : photos téléchargeables avec le filigrane BIM (jamais les vidéos).
+  final bool downloadAllowed;
 
   final String id;
   /// 7-A : référence BIM-… (stable, attribuée par BIM).
@@ -210,9 +263,10 @@ class ShopProduct {
         shop: ShopRef.fromJson(j['shop'] as Map<String, dynamic>),
         moreFromShop: [for (final c in (j['moreFromShop'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>()) ShopCard.fromJson(c)],
         video: ShopVideo.fromJson(j['video']),
-        counts: ShopCounts.fromJson(j['counts']),
+        counts: ShopCounts.fromJson(j['counts'], social: j['social']),
+        downloadAllowed: (j['downloadAllowed'] ?? false) as bool,
         photoAspect: switch ((j['photos'] as List<dynamic>? ?? const []).firstOrNull) {
-          {'width': final int w, 'height': final int h} when w > 0 && h > 0 => (w / h).clamp(2 / 3, 1.0),
+          {'width': final int w, 'height': final int h} when w > 0 && h > 0 => (w / h).clamp(9 / 16, 1.91),
           _ => 4 / 5,
         },
       );
@@ -322,6 +376,27 @@ class BimShopApi {
   Future<void> setFavorite(String id, bool on) => on ? _api.put('/v1/bimshop/products/$id/favorite') : _api.delete('/v1/bimshop/products/$id/favorite');
   Future<void> setFollow(String slug, bool on) => on ? _api.put('/v1/bimshop/shops/$slug/follow') : _api.delete('/v1/bimshop/shops/$slug/follow');
 
+  // V1-1011-S — commentaires, partages, téléchargement des photos, signalement.
+
+  Future<({List<ShopComment> items, String? nextCursor})> comments(String id, {String? cursor}) async {
+    final r = await _api.get('/v1/bimshop/products/$id/comments', query: {if (cursor != null) 'cursor': cursor});
+    return (items: [for (final c in (r['items'] as List<dynamic>).cast<Map<String, dynamic>>()) ShopComment.fromJson(c)], nextCursor: r['nextCursor'] as String?);
+  }
+
+  Future<void> addComment(String id, String text) => _api.post('/v1/bimshop/products/$id/comments', body: {'text': text});
+  Future<void> reportComment(String commentId, {String? reason}) => _api.post('/v1/bimshop/comments/$commentId/report', body: {if (reason != null) 'reason': reason});
+
+  /// Compte un partage (une fois par personne) ; renvoie le total.
+  Future<int> countShare(String id) async => ((await _api.post('/v1/bimshop/products/$id/shares'))['shares'] ?? 0) as int;
+
+  /// Photo avec le filigrane BIM (symbole B et nom de la boutique), en JPEG.
+  Future<List<int>> downloadPhoto(String id, {int position = 0}) async {
+    final r = await _api.dio.get<List<int>>('/v1/bimshop/products/$id/photos/$position/download', options: Options(responseType: ResponseType.bytes));
+    return r.data ?? const [];
+  }
+
+  Future<void> reportProduct(String id, String reason) => _api.post('/v1/content-reports', body: {'targetType': 'product', 'targetId': id, 'reason': reason});
+
   Future<List<ShopCard>> favorites() async {
     final r = await _api.get('/v1/bimshop/favorites');
     return [for (final p in (r['items'] as List<dynamic>).cast<Map<String, dynamic>>()) ShopCard.fromJson(p)];
@@ -334,6 +409,7 @@ final rubriquesProvider = FutureProvider.autoDispose<List<Rubrique>>((ref) => re
 final shopProductProvider = FutureProvider.autoDispose.family<ShopProduct, String>((ref, id) => ref.watch(bimShopApiProvider).product(id));
 final publicShopProvider = FutureProvider.autoDispose.family<PublicShop, String>((ref, slug) => ref.watch(bimShopApiProvider).shop(slug));
 final shopFavoritesProvider = FutureProvider.autoDispose<List<ShopCard>>((ref) => ref.watch(bimShopApiProvider).favorites());
+final shopCommentsProvider = FutureProvider.autoDispose.family<({List<ShopComment> items, String? nextCursor}), String>((ref, id) => ref.watch(bimShopApiProvider).comments(id));
 
 /// Résultats de l'écran 32 : articles chargés et page suivante (mêmes principes que le fil, lot 4).
 class BimShopPage {

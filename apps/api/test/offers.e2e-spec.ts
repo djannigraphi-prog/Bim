@@ -115,10 +115,20 @@ describe('Offres de projet (e2e)', () => {
     }
   });
 
-  it('« Recommandé pour toi » : seulement les projets Premium, articles des rubriques liées', async () => {
+  it('« Recommandé pour toi » : V1 ouvert à tous ; réservé aux projets Premium si le réglage le demande', async () => {
     const m = await merchant('sport_tenues');
     const eco = await person();
-    expect((await h.http().get(`/v1/projects/${eco.projectId}/recommendations`).set(eco.auth).expect(200)).body).toEqual({ premiumOnly: true, items: [] });
+    const open = (await h.http().get(`/v1/projects/${eco.projectId}/recommendations`).set(eco.auth).expect(200)).body;
+    expect(open.premiumOnly).toBe(false);
+    expect(open.items.map((c: { id: string }) => c.id)).toContain(m.productId);
+    await h.pool.query("update app_settings set value = 'true'::jsonb where key = 'offers.recommendations_premium_only'");
+    h.settings.invalidate();
+    try {
+      expect((await h.http().get(`/v1/projects/${eco.projectId}/recommendations`).set(eco.auth).expect(200)).body).toEqual({ premiumOnly: true, items: [] });
+    } finally {
+      await h.pool.query("update app_settings set value = 'false'::jsonb where key = 'offers.recommendations_premium_only'");
+      h.settings.invalidate();
+    }
     const premium = await person({}, { mode: 'premium', budget: 'small' });
     const rec = (await h.http().get(`/v1/projects/${premium.projectId}/recommendations`).set(premium.auth).expect(200)).body;
     expect(rec.premiumOnly).toBe(false);

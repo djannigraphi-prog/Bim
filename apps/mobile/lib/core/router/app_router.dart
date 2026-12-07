@@ -12,42 +12,44 @@ import '../../features/auth/presentation/register_step2_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/auth/presentation/verify_code_screen.dart';
 import '../../features/auth/presentation/welcome_screen.dart';
+import '../../features/bimshop/presentation/bimshop_view.dart';
+import '../../features/bimshop/presentation/product_screen.dart';
+import '../../features/bimshop/presentation/shop_profile_screen.dart';
+import '../../features/courier/presentation/courier_courses.dart';
+import '../../features/courier/presentation/courier_screens.dart';
+import '../../features/lives/presentation/live_room_screen.dart';
+import '../../features/merchant/presentation/merchant_apply_screen.dart';
+import '../../features/merchant/presentation/merchant_space_screen.dart';
+import '../../features/merchant/presentation/product_editor_screen.dart';
+import '../../features/merchant/presentation/shop_team_screen.dart';
+import '../../features/messaging/presentation/conversation_screen.dart';
+import '../../features/messaging/presentation/group_screens.dart';
+import '../../features/messaging/presentation/shop_inbox_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/notifications/presentation/reminder_preferences_screen.dart';
+import '../../features/offers/presentation/project_offers_screen.dart';
+import '../../features/offers/presentation/shop_requests_screen.dart';
+import '../../features/orders/presentation/checkout_screen.dart';
+import '../../features/orders/presentation/order_screens.dart';
+import '../../features/orders/presentation/shop_online_payments_screen.dart';
 import '../../features/peni/presentation/peni_chat_screen.dart';
 import '../../features/projects/presentation/celebration_screen.dart';
+import '../../features/projects/presentation/journey.dart';
 import '../../features/projects/presentation/my_projects_screen.dart';
 import '../../features/projects/presentation/new_project_screen.dart';
 import '../../features/projects/presentation/program_screen.dart';
 import '../../features/projects/presentation/project_day_screen.dart';
 import '../../features/projects/presentation/project_map_screen.dart';
 import '../../features/projects/presentation/reports_screen.dart';
+import '../../features/projects/presentation/stage_screen.dart';
 import '../../features/projects/presentation/transformation_screen.dart';
+import '../../features/reels/presentation/reels_screen.dart';
 import '../../features/shell/presentation/account_screen.dart';
 import '../../features/shell/presentation/home_shell.dart';
-import '../../features/merchant/presentation/merchant_apply_screen.dart';
-import '../../features/messaging/presentation/conversation_screen.dart';
-import '../../features/messaging/presentation/group_screens.dart';
-import '../../features/courier/presentation/courier_courses.dart';
-import '../../features/courier/presentation/courier_screens.dart';
-import '../../features/orders/presentation/checkout_screen.dart';
-import '../../features/orders/presentation/order_screens.dart';
-import '../../features/orders/presentation/shop_online_payments_screen.dart';
-import '../../features/bimshop/presentation/bimshop_view.dart';
-import '../../features/bimshop/presentation/product_screen.dart';
-import '../../features/bimshop/presentation/shop_profile_screen.dart';
-import '../../features/merchant/presentation/merchant_space_screen.dart';
-import '../../features/messaging/presentation/shop_inbox_screen.dart';
-import '../../features/offers/presentation/project_offers_screen.dart';
-import '../../features/offers/presentation/shop_requests_screen.dart';
-import '../../features/merchant/presentation/product_editor_screen.dart';
-import '../../features/merchant/presentation/shop_team_screen.dart';
 import '../../features/social/presentation/composer_screen.dart';
 import '../../features/social/presentation/post_detail_screen.dart';
 import '../../features/social/presentation/profile_screen.dart';
 import '../../features/wallet/presentation/wallet_screen.dart';
-import '../../features/lives/presentation/live_room_screen.dart';
-import '../../features/reels/presentation/reels_screen.dart';
 
 /// Fait réévaluer les redirections du routeur à chaque changement de session.
 class _SessionListenable extends ChangeNotifier {
@@ -122,6 +124,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/projects/:id', builder: (_, s) => ProjectMapScreen(projectId: s.pathParameters['id']!)),
       GoRoute(path: '/projects/:id/program', builder: (_, s) => ProgramScreen(projectId: s.pathParameters['id']!)),
+      // V1-1011-P : parcours en étapes (carte complète) et écran d'une étape.
+      GoRoute(path: '/projects/:id/journey', builder: (_, s) => JourneyScreen(projectId: s.pathParameters['id']!)),
+      GoRoute(
+        path: '/projects/:id/stage/:n',
+        builder: (_, s) => StageScreen(projectId: s.pathParameters['id']!, number: int.tryParse(s.pathParameters['n']!) ?? 0),
+      ),
       GoRoute(path: '/projects/:id/done', builder: (_, s) => CelebrationScreen(projectId: s.pathParameters['id']!)),
       GoRoute(path: '/projects/:id/transformation', builder: (_, s) => TransformationScreen(projectId: s.pathParameters['id']!)),
       GoRoute(path: '/projects/:id/reports', builder: (_, s) => ReportsScreen(projectId: s.pathParameters['id']!)),

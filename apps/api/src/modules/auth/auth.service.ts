@@ -107,7 +107,9 @@ export class AuthService {
 
     // F16 : le téléphone est privilégié pour la vérification, sinon l'e-mail.
     const preferred = await this.usersService.preferredChannel();
-    const channel: 'phone' | 'email' = (preferred === 'phone' && phone) || !email ? 'phone' : 'email';
+    // V1-1011 : tant que l'envoi de SMS n'est pas ouvert (budget), le code part par e-mail quand il y en a un.
+    const smsOpen = this.delivery.isAvailable('phone');
+    const channel: 'phone' | 'email' = ((preferred === 'phone' && smsOpen) && phone) || !email ? 'phone' : 'email';
     const destination = (channel === 'phone' ? phone : email)!;
     if (!this.delivery.isAvailable(channel)) throw Errors.notConfigured(channel === 'phone' ? "L'envoi de SMS" : "L'envoi d'e-mails");
 

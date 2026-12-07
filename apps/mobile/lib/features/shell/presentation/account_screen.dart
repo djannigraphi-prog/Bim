@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/app_features.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/theme_controller.dart';
 import '../../../core/theme/tokens.dart';
@@ -51,7 +52,7 @@ class AccountScreen extends ConsumerWidget {
                 alignment: Alignment.center,
                 children: [
                   const Align(alignment: Alignment.centerLeft, child: BimBackButton()),
-                  Text('Paramètres', style: theme.textTheme.titleMedium?.copyWith(fontSize: 18, fontWeight: FontWeight.w700)),
+                  Text('Paramètres', style: theme.textTheme.titleMedium?.copyWith(fontSize: 15, fontWeight: FontWeight.w700)),
                 ],
               ),
             ),
@@ -88,9 +89,12 @@ class AccountScreen extends ConsumerWidget {
             _Row(icon: Icons.block_rounded, title: 'Personnes bloquées', onTap: () => context.push('/account/blocked')),
             _Row(icon: Icons.lock_outline_rounded, title: 'Mot de passe', onTap: () => context.push('/account/password')),
             _Row(icon: Icons.devices_outlined, title: 'Appareils connectés', onTap: () => context.push('/account/devices')),
-            section('PIÈCES ET PREMIUM'),
-            _Row(key: const ValueKey('account-wallet'), icon: Icons.monetization_on_outlined, title: 'Mes pièces', subtitle: 'Solde, achat, retrait', onTap: () => context.push('/wallet')),
-            _Row(icon: Icons.workspace_premium_outlined, title: 'Premium', subtitle: 'Recevoir des pièces, sans publicité', onTap: () => context.push('/premium')),
+            // V1-1011 : pièces et Premium masqués tant que les pièces sont fermées.
+            if (ref.watch(appFeaturesProvider).coins) ...[
+              section('PIÈCES ET PREMIUM'),
+              _Row(key: const ValueKey('account-wallet'), icon: Icons.monetization_on_outlined, title: 'Mes pièces', subtitle: 'Solde, achat, retrait', onTap: () => context.push('/wallet')),
+              _Row(icon: Icons.workspace_premium_outlined, title: 'Premium', subtitle: 'Recevoir des pièces, sans publicité', onTap: () => context.push('/premium')),
+            ],
             section('NOTIFICATIONS'),
             _Row(icon: Icons.notifications_none_rounded, title: 'Rappels', subtitle: 'Rappels de Peni et heures calmes', onTap: () => context.push('/account/reminders')),
             section('AIDE'),
@@ -201,7 +205,7 @@ class _ThemeSwitch extends StatelessWidget {
               children: [
                 Icon(icon, size: 16, color: on ? scheme.onSurface : scheme.onSurfaceVariant),
                 const SizedBox(width: 4),
-                Text(label, style: TextStyle(fontSize: 13, fontWeight: on ? FontWeight.w600 : FontWeight.w500, color: on ? scheme.onSurface : scheme.onSurfaceVariant)),
+                Text(label, style: TextStyle(fontSize: 12.5, fontWeight: on ? FontWeight.w600 : FontWeight.w500, color: on ? scheme.onSurface : scheme.onSurfaceVariant)),
               ],
             ),
           ),

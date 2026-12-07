@@ -181,6 +181,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const ValueKey('save-product')), 200, scrollable: find.byType(Scrollable).first);
     expect(save().onPressed, isNotNull);
+    // Le bouton peut n'être qu'à moitié visible en bas de l'écran : on l'amène entièrement à l'écran avant d'appuyer.
+    await tester.ensureVisible(find.byKey(const ValueKey('save-product')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('save-product')));
     await tester.pumpAndSettle();
     expect(api.calls, ['create product Robe soirée à plumes vetements_soiree 45000']);

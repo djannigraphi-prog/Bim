@@ -4,7 +4,7 @@ import { Errors } from '../../common/errors';
 import { recountComments } from './access';
 import type { RequestMeta } from '../../common/request-meta';
 import { DB, Database } from '../../database/database.module';
-import { contentReports, messages, postComments, postMedia, posts, reels, reviews, shops, stories, users } from '../../database/schema';
+import { contentReports, messages, postComments, postMedia, posts, products, reels, reviews, shops, stories, users } from '../../database/schema';
 import { AdminContext } from '../admin/admin.decorators';
 import { AuditService } from '../audit/audit.service';
 import { StorageService } from '../media/storage';
@@ -47,6 +47,11 @@ export class ModerationService {
     // Boutiques signalées (le marchand) : nom, adresse du profil et statut.
     const shopIds = [...new Set(rows.filter((x) => x.r.targetType === 'shop').map((x) => x.r.targetId))];
     const sh = shopIds.length ? await this.db.select({ id: shops.id, name: shops.name, slug: shops.slug, status: shops.status }).from(shops).where(inArray(shops.id, shopIds)) : [];
+    // V1-1011-S : publications du BimShop signalées (nom, référence et boutique).
+    const productIds = [...new Set(rows.filter((x) => x.r.targetType === 'product').map((x) => x.r.targetId))];
+    const prs = productIds.length
+      ? await this.db.select({ id: products.id, title: products.title, reference: products.reference, status: products.status, shop: shops.name }).from(products).innerJoin(shops, eq(shops.id, products.shopId)).where(inArray(products.id, productIds))
+      : [];
     const userIds = [...new Set(rows.map((x) => x.r.targetUserId).filter((x): x is string => !!x))];
     const ss = storyIds.length ? await this.db.select().from(stories).where(inArray(stories.id, storyIds)) : [];
     const [ps, cs, us, media] = await Promise.all([
@@ -64,6 +69,7 @@ export class ModerationService {
       const rv = r.targetType === 'review' ? rs.find((x) => x.id === r.targetId) : undefined;
       const reel = r.targetType === 'reel' ? rl.find((x) => x.id === r.targetId) : undefined;
       const shop = r.targetType === 'shop' ? sh.find((x) => x.id === r.targetId) : undefined;
+      const product = r.targetType === 'product' ? prs.find((x) => x.id === r.targetId) : undefined;
       const images: string[] = [];
       if (msg?.kind === 'photo' && msg.mediaKey && this.storage.available) images.push((await this.storage.temporaryUrl(msg.mediaKey, apiBase)).url);
       if (st && st.status !== 'deleted' && this.storage.available) images.push((await this.storage.temporaryUrl(st.storageKey, apiBase)).url);
@@ -96,6 +102,8 @@ export class ModerationService {
                     }
                   : shop
                   ? { kind: 'shop', text: `${shop.name} (@${shop.slug})`, status: shop.status, images: [] }
+                  : product
+                  ? { kind: 'product', text: `${product.title} · ${product.reference} · ${product.shop}`, status: product.status, images: [] }
                   : rv
                   ? { kind: 'review', text: `${rv.rating}/5${rv.productReference ? ` · ${rv.productReference}` : ' · boutique'}${rv.comment ? ` — ${rv.comment}` : ''}`, status: rv.status, images: [] }
                   : { kind: 'user', text: null, status: null, images: [] },
@@ -117,6 +125,9 @@ export class ModerationService {
     }
     if (action === 'hidden' && r.targetType === 'shop') {
       throw Errors.validation({ fields: { action: ['Pour une boutique, suspends-la depuis l’écran Boutiques.'] } });
+    }
+    if (action === 'hidden' && r.targetType === 'product') {
+      throw Errors.validation({ fields: { action: ['Pour un article du BimShop, masque-le depuis l’écran Boutiques ou suspends la boutique.'] } });
     }
     await this.db.transaction(async (tx) => {
       if (action === 'hidden') await this.setVisibility(tx, r.targetType as 'post' | 'comment' | 'story' | 'message' | 'review' | 'reel', r.targetId, 'hidden', resolution);

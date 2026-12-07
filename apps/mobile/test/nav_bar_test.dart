@@ -1,4 +1,5 @@
 import 'package:bim/core/theme/app_theme.dart';
+import 'package:bim/core/theme/tokens.dart';
 import 'package:bim/features/shell/presentation/bim_nav_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,7 +37,7 @@ void main() {
     expect(find.byTooltip('BimShop'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
     // Barre fine : 58 px de haut.
-    expect(tester.getSize(find.byKey(const ValueKey('bim-nav'))).height, 58);
+    expect(tester.getSize(find.byKey(const ValueKey('bim-nav'))).height, 54);
     // Onglet actif : icône pleine.
     expect(find.byIcon(Icons.home_rounded), findsOneWidget);
     expect(find.byIcon(Icons.chat_bubble_outline_rounded), findsOneWidget);
@@ -54,5 +55,45 @@ void main() {
     final box = tester.widget<Container>(find.byKey(const ValueKey('bim-nav'))).decoration! as BoxDecoration;
     expect(box.color!.a, lessThan(0.7));
     expect(find.byIcon(Icons.shopping_bag_rounded), findsOneWidget);
+  });
+
+  testWidgets('mode jour : barre transparente effet vitre, bouton rouge rond de 40', (tester) async {
+    await _pump(tester, BimTheme.light(), current: 0);
+    expect(find.byType(BackdropFilter), findsOneWidget);
+    final box = tester.widget<Container>(find.byKey(const ValueKey('bim-nav'))).decoration! as BoxDecoration;
+    expect(box.color!.a, lessThan(0.8));
+    expect(tester.getSize(find.byKey(const ValueKey('nav-2'))), const Size(40, 40));
+  });
+
+  testWidgets('V1 (V1-1011-S) : 3 onglets, barre courte et centrée, « + » simple icône sans cercle rouge', (tester) async {
+    const v1 = <BimNavItem>[
+      (icon: Icons.chat_bubble_outline_rounded, active: Icons.chat_bubble_rounded, label: 'Messages'),
+      (icon: Icons.add_rounded, active: Icons.add_rounded, label: 'Mon parcours'),
+      (icon: Icons.shopping_bag_outlined, active: Icons.shopping_bag_rounded, label: 'BimShop'),
+    ];
+    final taps = <int>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: BimTheme.light(),
+        home: Scaffold(
+          extendBody: true,
+          body: const SizedBox.expand(),
+          bottomNavigationBar: BimNavBar(items: v1, current: 1, centerIndex: 1, onTap: taps.add, badges: const {0: 2}),
+        ),
+      ),
+    );
+    final bar = tester.getSize(find.byKey(const ValueKey('bim-nav')));
+    expect(bar, const Size(BimNavBar.compactWidth, BimNavBar.compactHeight));
+    expect(bar.width, lessThan(250));
+    expect(find.byType(BackdropFilter), findsOneWidget);
+    // Plus aucun disque rouge : le « + » est une icône, rouge quand l'onglet est ouvert.
+    final reds = tester.widgetList<Container>(find.byType(Container)).where((c) => c.decoration is BoxDecoration && (c.decoration! as BoxDecoration).color == BimColors.red && (c.decoration! as BoxDecoration).shape == BoxShape.circle);
+    expect(reds, isEmpty);
+    expect(tester.widget<Icon>(find.byIcon(Icons.add_rounded)).color, BimColors.red);
+    expect(find.text('2'), findsOneWidget);
+    for (final i in [0, 1, 2]) {
+      await tester.tap(find.byKey(ValueKey('nav-$i')));
+    }
+    expect(taps, [0, 1, 2]);
   });
 }

@@ -10,7 +10,7 @@
             "description": ""
           }
         },
-        "summary": "Versions de l’app par plateforme : recommandée (rappel non bloquant) et minimale (blocage, strict nécessaire) ; null : rien",
+        "summary": "Versions de l’app (recommandée, minimale), fonctionnalités ouvertes (V1-1011) et canaux d’envoi des codes disponibles",
         "tags": [
           "Application"
         ]
@@ -3635,6 +3635,175 @@
         ]
       }
     },
+    "/v1/bimshop/products/{id}/comments": {
+      "get": {
+        "operationId": "BimShopController_comments",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Commentaires d’un article (les plus récents d’abord)",
+        "tags": [
+          "BimShop"
+        ]
+      },
+      "post": {
+        "operationId": "BimShopController_addComment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductCommentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Commenter un article ; un commentaire ne se supprime pas",
+        "tags": [
+          "BimShop"
+        ]
+      }
+    },
+    "/v1/bimshop/comments/{id}/report": {
+      "post": {
+        "operationId": "BimShopController_reportComment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportProductCommentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "La boutique signale un commentaire sous son article : masqué en attendant la vérification de BIM",
+        "tags": [
+          "BimShop"
+        ]
+      }
+    },
+    "/v1/bimshop/products/{id}/shares": {
+      "post": {
+        "operationId": "BimShopController_share",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Compter un partage (une fois par personne)",
+        "tags": [
+          "BimShop"
+        ]
+      }
+    },
+    "/v1/bimshop/products/{id}/photos/{position}/download": {
+      "get": {
+        "operationId": "BimShopController_download",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "position",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Télécharger une photo avec le filigrane BIM (symbole B et nom de la boutique) ; jamais les vidéos",
+        "tags": [
+          "BimShop"
+        ]
+      }
+    },
     "/v1/bimshop/categories": {
       "get": {
         "operationId": "BimShopController_categories",
@@ -4000,6 +4169,65 @@
         ],
         "tags": [
           "BimShop"
+        ]
+      }
+    },
+    "/admin/v1/product-comments": {
+      "get": {
+        "operationId": "ProductCommentsAdminController_pending",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Commentaires masqués à la demande d’une boutique, en attente de décision",
+        "tags": [
+          "Administration"
+        ]
+      }
+    },
+    "/admin/v1/product-comments/{id}/resolve": {
+      "post": {
+        "operationId": "ProductCommentsAdminController_resolve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveProductCommentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Supprimer définitivement, ou maintenir et ouvrir une enquête sur la boutique",
+        "tags": [
+          "Administration"
         ]
       }
     },
@@ -11821,9 +12049,10 @@
               "message",
               "review",
               "reel",
-              "shop"
+              "shop",
+              "product"
             ],
-            "description": "shop : signaler une boutique (le marchand) à BIM, par exemple après un problème de commande"
+            "description": "shop : signaler une boutique (le marchand) à BIM, par exemple après un problème de commande ; product : une publication du BimShop (V1-1011-S)"
           },
           "targetId": {
             "type": "string",
@@ -11886,6 +12115,9 @@
           },
           "commune": {
             "type": "string"
+          },
+          "allowPhotoDownload": {
+            "type": "boolean"
           }
         }
       },
@@ -11994,6 +12226,48 @@
         },
         "required": [
           "quantity"
+        ]
+      },
+      "ProductCommentDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "ReportProductCommentDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 300
+          }
+        }
+      },
+      "ResolveProductCommentDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "remove",
+              "keep"
+            ],
+            "description": "remove : suppression définitive ; keep : maintenu, enquête ouverte sur la boutique"
+          },
+          "resolution": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "decision",
+          "resolution"
         ]
       },
       "SubscribePremiumDto": {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/app_features.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/bim_button.dart';
@@ -46,7 +47,10 @@ Future<void> openShopConversation(BuildContext context, WidgetRef ref, String sh
 /// Lot 6-A — Écran 47, onglet Messages (maquette) : recherche, stories, filtres Tous / Personnes / Marchands /
 /// Groupes, « Demandes de messages », conversations avec leur rôle.
 class MessagesView extends ConsumerStatefulWidget {
-  const MessagesView({super.key});
+  const MessagesView({super.key, this.headerActions = const []});
+
+  /// V1 (V1-1011-S) : cloche des notifications et compte, à droite du titre « Messages ».
+  final List<Widget> headerActions;
 
   @override
   ConsumerState<MessagesView> createState() => _MessagesViewState();
@@ -125,6 +129,7 @@ class _MessagesViewState extends ConsumerState<MessagesView> {
                   IconButton(key: const ValueKey('requests-back'), tooltip: 'Retour aux messages', icon: const Icon(Icons.arrow_back_rounded), onPressed: () => setState(() => _requests = false)),
                 Expanded(child: Text(_requests ? 'Demandes' : 'Messages', style: theme.textTheme.headlineMedium)),
                 IconButton(key: const ValueKey('new-message'), tooltip: 'Nouveau message', icon: const Icon(Icons.edit_square), onPressed: _newMessage),
+                if (!_requests) ...widget.headerActions,
               ],
             ),
           ),
@@ -143,7 +148,8 @@ class _MessagesViewState extends ConsumerState<MessagesView> {
                 ),
               ),
             ),
-            const StoriesBar(),
+            // V1 : stories masquées (V1-1011).
+            if (ref.watch(appFeaturesProvider).stories) const StoriesBar(),
             SizedBox(
               height: 46,
               child: ListView(
@@ -332,7 +338,7 @@ class _RoleBadge extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
         decoration: BoxDecoration(color: fg.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(BimRadius.chip)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 13, color: fg), const SizedBox(width: 3), Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: fg))]),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 13, color: fg), const SizedBox(width: 3), Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: fg))]),
       ),
     );
   }

@@ -371,7 +371,7 @@ class _ModeCard extends StatelessWidget {
           duration: BimDurations.fast,
           padding: const EdgeInsets.all(BimSpacing.lg),
           decoration: BoxDecoration(
-            color: selected ? BimColors.redSoft.withValues(alpha: theme.brightness == Brightness.dark ? 0.15 : 0.5) : scheme.surface,
+            color: selected ? BimColors.redSoft.withValues(alpha: theme.brightness == Brightness.dark ? 0.15 : 0.5) : scheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(BimRadius.card),
             border: Border.all(color: selected ? BimColors.red : scheme.outline, width: selected ? 2 : 1.5),
           ),
@@ -400,7 +400,7 @@ class _ModeCard extends StatelessWidget {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                 decoration: BoxDecoration(color: BimColors.success.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
-                                child: Text(badge!, style: const TextStyle(color: BimColors.success, fontWeight: FontWeight.w700, fontSize: 13)),
+                                child: Text(badge!, style: const TextStyle(color: BimColors.success, fontWeight: FontWeight.w700, fontSize: 12.5)),
                               ),
                           ],
                         ),
@@ -444,7 +444,7 @@ class _BudgetButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? scheme.onSurface : scheme.surface,
+            color: selected ? scheme.onSurface : scheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(BimRadius.chip),
             border: Border.all(color: selected ? scheme.onSurface : scheme.outline),
           ),
@@ -454,7 +454,7 @@ class _BudgetButton extends StatelessWidget {
               Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: selected ? scheme.surface : scheme.onSurface)),
               if (hint.isNotEmpty)
                 FittedBox(
-                  child: Text(hint, style: TextStyle(fontSize: 12, color: selected ? scheme.surface : scheme.onSurfaceVariant)),
+                  child: Text(hint, style: TextStyle(fontSize: 11.5, color: selected ? scheme.surface : scheme.onSurfaceVariant)),
                 ),
             ],
           ),
@@ -584,7 +584,7 @@ class _CategoryTile extends StatelessWidget {
               const Spacer(),
               Text(
                 category.label,
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface),
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -669,7 +669,7 @@ class _GoalStepState extends State<_GoalStep> {
                     Expanded(child: Text('Combien de ${goal!.quantityUnit} ?', style: theme.textTheme.titleMedium)),
                     Text(
                       '${goal.code.contains('perte') ? '−' : '+'}${d.targetQuantity ?? goal.quantityMin} ${goal.quantityUnit}',
-                      style: const TextStyle(color: BimColors.red, fontSize: 22, fontWeight: FontWeight.w800),
+                      style: const TextStyle(color: BimColors.red, fontSize: 18, fontWeight: FontWeight.w800),
                     ),
                   ],
                 ),
@@ -811,7 +811,7 @@ class _RoundButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: primary ? BimColors.red : Theme.of(context).colorScheme.surface,
+        color: primary ? BimColors.red : Theme.of(context).colorScheme.surfaceContainerLow,
         shape: CircleBorder(side: primary ? const BorderSide(color: BimColors.white, width: 4) : BorderSide.none),
         elevation: 2,
         child: InkWell(
@@ -994,7 +994,7 @@ class _Segmented extends StatelessWidget {
                         text,
                         maxLines: 1,
                         style: TextStyle(
-                          fontSize: 15,
+                          fontSize: 14,
                           fontWeight: selected == code ? FontWeight.w700 : FontWeight.w500,
                           color: selected == code ? scheme.onSurface : scheme.onSurfaceVariant,
                         ),
@@ -1051,7 +1051,7 @@ class _CountPicker extends StatelessWidget {
                     child: ExcludeSemantics(
                       child: Text(
                         '$n',
-                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: selected == n ? scheme.surface : scheme.onSurface),
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: selected == n ? scheme.surface : scheme.onSurface),
                       ),
                     ),
                   ),

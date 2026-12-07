@@ -17,7 +17,11 @@ import '../../orders/data/orders_api.dart';
 import '../../orders/presentation/checkout_screen.dart';
 import '../../orders/presentation/order_screens.dart' show stars;
 import '../data/bimshop_api.dart';
+import '../../social/presentation/moderation_sheets.dart';
 import 'bimshop_widgets.dart';
+import 'card_menu.dart';
+import 'product_comments.dart';
+import 'share_sheet.dart' show shareOrigin;
 
 final _productStateProvider = FutureProvider.autoDispose.family<({bool favorite, bool followingShop, bool recommended}), String>((ref, id) => ref.watch(bimShopApiProvider).productState(id));
 
@@ -95,6 +99,43 @@ class _ShopProductScreenState extends ConsumerState<ShopProductScreen> {
     }
   }
 
+  /// V1-1011-S — Menu ⋮ de la fiche : télécharger la photo affichée (avec filigrane BIM), signaler la publication.
+  Future<void> _menu(ShopProduct p, Rect? origin) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (p.downloadAllowed)
+              ListTile(
+                key: const ValueKey('product-menu-download'),
+                leading: const Icon(Icons.download_rounded),
+                title: const Text('Télécharger la photo'),
+                subtitle: const Text('Avec le filigrane BIM et le nom de la boutique'),
+                onTap: () => Navigator.pop(ctx, 'download'),
+              ),
+            ListTile(
+              key: const ValueKey('product-menu-report'),
+              leading: Icon(Icons.flag_outlined, color: Theme.of(ctx).colorScheme.error),
+              title: Text('Signaler la publication', style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+              onTap: () => Navigator.pop(ctx, 'report'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    if (choice == 'download') {
+      await downloadShopPhoto(context, ref, p.id, position: _photo, origin: origin);
+    } else if (ref.read(sessionProvider) is! SessionSignedIn) {
+      await showVisitorGate(context, ref);
+    } else {
+      await showReportContentSheet(context, ref, targetType: 'product', targetId: p.id);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(shopProductProvider(widget.productId));
@@ -165,15 +206,33 @@ class _ShopProductScreenState extends ConsumerState<ShopProductScreen> {
                     top: BimSpacing.sm,
                     // Le bouton garde sa taille de toucher (48 px) : un cercle de 40 px le masquait.
                     // Maquette 34 : bouton carré arrondi, comme le retour.
-                    child: Material(
-                      color: scheme.surface,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      child: IconButton(
-                        key: const ValueKey('favorite'),
-                        tooltip: favorite ? 'Retirer des articles mis de côté' : 'Mettre de côté',
-                        icon: Icon(favorite ? Icons.favorite : Icons.favorite_border, color: favorite ? BimColors.red : null),
-                        onPressed: () => _toggleFavorite(favorite),
-                      ),
+                    child: Row(
+                      children: [
+                        Material(
+                          color: scheme.surfaceContainerLow,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          child: IconButton(
+                            key: const ValueKey('favorite'),
+                            tooltip: favorite ? 'Retirer des articles mis de côté' : 'Mettre de côté',
+                            icon: Icon(favorite ? Icons.favorite : Icons.favorite_border, color: favorite ? BimColors.red : null),
+                            onPressed: () => _toggleFavorite(favorite),
+                          ),
+                        ),
+                        const SizedBox(width: BimSpacing.xs),
+                        // V1-1011-S : menu ⋮ (télécharger la photo avec filigrane, signaler).
+                        Material(
+                          color: scheme.surfaceContainerLow,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          child: Builder(
+                            builder: (button) => IconButton(
+                              key: const ValueKey('product-menu'),
+                              tooltip: 'Plus d’options',
+                              icon: const Icon(Icons.more_horiz_rounded),
+                              onPressed: () => _menu(p, shareOrigin(button)),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   if (p.video?.url != null)
@@ -217,7 +276,7 @@ class _ShopProductScreenState extends ConsumerState<ShopProductScreen> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: Text(p.title, style: theme.textTheme.headlineMedium?.copyWith(fontSize: 24))),
+                        Expanded(child: Text(p.title, style: theme.textTheme.headlineMedium?.copyWith(fontSize: 20))),
                         // Maquette 34 : remise en pourcentage.
                         if (p.compareAtFcfa != null)
                           Container(
@@ -235,7 +294,7 @@ class _ShopProductScreenState extends ConsumerState<ShopProductScreen> {
                       spacing: BimSpacing.sm,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Text(formatPriceF(p.priceFcfa), key: const ValueKey('product-price'), style: theme.textTheme.headlineMedium?.copyWith(fontSize: 28, fontWeight: FontWeight.w800)),
+                        Text(formatPriceF(p.priceFcfa), key: const ValueKey('product-price'), style: theme.textTheme.headlineMedium?.copyWith(fontSize: 22, fontWeight: FontWeight.w800)),
                         if (p.compareAtFcfa != null) Text(formatPriceF(p.compareAtFcfa!), style: theme.textTheme.bodyLarge?.copyWith(decoration: TextDecoration.lineThrough, color: scheme.onSurfaceVariant)),
                       ],
                     ),
@@ -335,7 +394,7 @@ class _ShopProductScreenState extends ConsumerState<ShopProductScreen> {
                             if (!_merchantSpace)
                               OutlinedButton(
                                 key: const ValueKey('product-chat'),
-                                style: OutlinedButton.styleFrom(backgroundColor: scheme.surface, side: BorderSide(color: scheme.outline), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                                style: OutlinedButton.styleFrom(backgroundColor: scheme.surfaceContainerLow, side: BorderSide(color: scheme.outline), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                                 onPressed: () => _signedIn ? openShopConversation(context, ref, p.shop.slug, productId: p.id) : showVisitorGate(context, ref),
                                 child: const Text('Contacter'),
                               )
@@ -356,6 +415,8 @@ class _ShopProductScreenState extends ConsumerState<ShopProductScreen> {
                     ),
                     // 7-H : avis des clients (notes individuelles ; aucune moyenne d'article, A17).
                     _Reviews(productId: p.id),
+                    const SizedBox(height: BimSpacing.lg),
+                    ProductComments(productId: p.id, shopSlug: p.shop.slug),
                     if (p.moreFromShop.isNotEmpty) ...[
                       const SizedBox(height: BimSpacing.xl),
                       Text('Du même marchand', style: theme.textTheme.titleMedium),

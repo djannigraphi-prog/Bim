@@ -96,6 +96,9 @@ jobs:
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
+          # Même version que le poste de compilation du fondateur. Flutter 3.50 demande une migration
+          # (package material_ui, Android Gradle Plugin 9.1.1) à faire dans un lot à part.
+          flutter-version: 3.47.9
       - run: flutter --version
       - run: flutter pub get
       - name: Détail de l'analyseur (diagnostic, annotations)
@@ -196,6 +199,8 @@ jobs:
           npm ci
           npm run build
           node dist/database/migrate.js
+          # V1-1011 : ce parcours de bout en bout couvre aussi les fonctionnalités masquées en V1 (fil, Lives…).
+          psql "$DATABASE_URL" -c "update app_settings set value = '{\"feed\": true, \"stories\": true, \"reels\": true, \"lives\": true, \"coins\": true}'::jsonb where key = 'app.features'"
           nohup node dist/main.js > "$RUNNER_TEMP/api.log" 2>&1 &
           nohup python3 ../../.github/scripts/otp-relay.py "$RUNNER_TEMP/api.log" 3999 "$RUNNER_TEMP/android-shots" > "$RUNNER_TEMP/relay.log" 2>&1 &
           for i in $(seq 1 30); do curl -sf localhost:3000/health && break; sleep 1; done
@@ -203,6 +208,9 @@ jobs:
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
+          # Même version que le poste de compilation du fondateur. Flutter 3.50 demande une migration
+          # (package material_ui, Android Gradle Plugin 9.1.1) à faire dans un lot à part.
+          flutter-version: 3.47.9
       - name: Activer KVM (émulateur accéléré)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -235,6 +243,10 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
+          # Décembre 2026 : au lancement de l'app, l'émulateur s'arrête sur « Failed to find ColorBuffer » (rendu
+          # Vulkan logiciel de l'émulateur, avec 37.3.10 comme avec 37.2.13). Vulkan est coupé dans l'émulateur :
+          # Flutter dessine alors en OpenGL ES. Options par défaut de l'action, plus « -feature -Vulkan ».
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -feature -Vulkan
           working-directory: apps/mobile
           script: bash ../../.github/scripts/run-android-e2e.sh
       - name: Diagnostic de l'émulateur (en cas d'échec seulement)

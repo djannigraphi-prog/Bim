@@ -83,17 +83,28 @@ Widget _listBody(BuildContext context, AsyncValue<List<OrderSummary>> async, {re
     );
 
 /// « Mes commandes » (client).
-class MyOrdersScreen extends ConsumerWidget {
+class MyOrdersScreen extends StatelessWidget {
   const MyOrdersScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-        body: SafeArea(
-          child: Column(
+  Widget build(BuildContext context) => const Scaffold(body: SafeArea(child: MyOrdersView()));
+}
+
+/// « Mes commandes » : écran à part (avec retour) ou onglet de la V1 (sans retour, V1-1011).
+class MyOrdersView extends ConsumerWidget {
+  const MyOrdersView({super.key, this.showBack = true});
+
+  final bool showBack;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Column(
             children: [
               Padding(
                 padding: const EdgeInsets.all(BimSpacing.screen),
-                child: Row(children: [const BimBackButton(), const SizedBox(width: BimSpacing.sm), Text('Mes commandes', style: Theme.of(context).textTheme.titleLarge)]),
+                child: Row(children: [
+                  if (showBack) ...[const BimBackButton(), const SizedBox(width: BimSpacing.sm)],
+                  Text('Mes commandes', style: Theme.of(context).textTheme.titleLarge),
+                ],),
               ),
               Expanded(
                 child: _listBody(
@@ -105,9 +116,7 @@ class MyOrdersScreen extends ConsumerWidget {
                 ),
               ),
             ],
-          ),
-        ),
-      );
+          );
 }
 
 /// « Commandes reçues » (boutique) : à traiter, en cours, terminées.

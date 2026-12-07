@@ -326,7 +326,7 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
               ),
             ),
             if (e?.fieldError('photos') != null) Text(e!.fieldError('photos')!, style: const TextStyle(color: BimColors.red)),
-            Text('Formats : carré ou portrait (une photo en paysage est recadrée).', style: theme.textTheme.bodySmall),
+            Text('Ta photo garde son format (portrait, carré ou paysage) ; seuls les formats extrêmes sont ajustés.', style: theme.textTheme.bodySmall),
             // V1 (19/10/2026) : une vidéo courte par article, au même format que les photos.
             if (p != null) ...[
               const SizedBox(height: BimSpacing.md),
@@ -349,7 +349,7 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
                     TextButton(key: const ValueKey('remove-video'), onPressed: _busy ? null : () => _act((api, p) => api.removeVideo(p.id), done: 'Vidéo retirée'), child: const Text('Retirer')),
                   ],
                 ),
-              Text('Filme en portrait ou au format carré : les vidéos en paysage sont refusées.', style: theme.textTheme.bodySmall),
+              Text('Portrait, carré ou paysage (jusqu’au 16:9) : ta vidéo garde son format.', style: theme.textTheme.bodySmall),
               if (e?.fieldError('video') != null) Text(e!.fieldError('video')!, style: const TextStyle(color: BimColors.red)),
             ],
             const SizedBox(height: BimSpacing.lg),

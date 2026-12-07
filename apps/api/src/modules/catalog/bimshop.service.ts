@@ -3,7 +3,7 @@ import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql,
 import { Errors } from '../../common/errors';
 import { foldedILike, searchText } from '../../common/search';
 import { DB, Database } from '../../database/database.module';
-import { inventoryMovements, productFavorites, productMedia, productRecommendations, products, productVariants, productVideos, reviews, shopCategories, shopFollows, shopMembers, shops, users } from '../../database/schema';
+import { inventoryMovements, productFavorites, productMedia, productComments, productRecommendations, products, productShares, productVariants, productVideos, reviews, shopCategories, shopFollows, shopMembers, shops, users } from '../../database/schema';
 import { StorageService } from '../media/storage';
 import { certifiedShopIds } from '../wallet/premium';
 
@@ -70,6 +70,7 @@ export class BimShopService {
       rich ? this.counts(ids) : Promise.resolve(new Map<string, { recommendations: number; likes: number; reviews: number }>()),
       certifiedShopIds(this.db, rows.map((r) => r.s.id)),
     ]);
+    const social = rich ? await this.socialCounts(ids) : new Map<string, { comments: number; shares: number }>();
     const out = [];
     for (const { p, s } of rows) {
       const first = media.find((m) => m.productId === p.id);
@@ -87,6 +88,8 @@ export class BimShopService {
         imageHeight: first?.height ?? null,
         video: video ? await this.videoView(video, apiBase) : null,
         counts: counts.get(p.id) ?? { recommendations: 0, likes: 0, reviews: 0 },
+        /** V1-1011-S : commentaires visibles et partages (compteurs 💬 et ↗ sur la photo). */
+        social: social.get(p.id) ?? { comments: 0, shares: 0 },
         available: p.kind === 'service' || (stock.get(p.id) ?? 0) > 0,
         shop: this.publicShop(s, certified),
       });
@@ -129,6 +132,24 @@ export class BimShopService {
     for (const r of recs) out.get(r.id)!.recommendations = r.n;
     for (const r of likes) out.get(r.id)!.likes = r.n;
     for (const r of revs) out.get(r.id)!.reviews = r.n;
+    return out;
+  }
+
+  /** V1-1011-S — Commentaires visibles (publiés ou maintenus après vérification) et partages, par article. */
+  async socialCounts(ids: string[]) {
+    const out = new Map<string, { comments: number; shares: number }>();
+    if (!ids.length) return out;
+    for (const id of ids) out.set(id, { comments: 0, shares: 0 });
+    const [cs, sh] = await Promise.all([
+      this.db
+        .select({ id: productComments.productId, n: count() })
+        .from(productComments)
+        .where(and(inArray(productComments.productId, ids), inArray(productComments.status, ['published', 'kept'])))
+        .groupBy(productComments.productId),
+      this.db.select({ id: productShares.productId, n: count() }).from(productShares).where(inArray(productShares.productId, ids)).groupBy(productShares.productId),
+    ]);
+    for (const r of cs) out.get(r.id)!.comments = r.n;
+    for (const r of sh) out.get(r.id)!.shares = r.n;
     return out;
   }
 
@@ -246,7 +267,8 @@ export class BimShopService {
     return this.cards(rows, apiBase);
   }
 
-  private async visibleProduct(id: string) {
+  /** Article visible publiquement, avec sa boutique (404 sinon). */
+  async visibleProduct(id: string) {
     const [row] = await this.db
       .select({ p: products, s: shops })
       .from(products)
@@ -282,7 +304,7 @@ export class BimShopService {
     const photos = [];
     for (const m of media) photos.push({ id: m.id, url: await this.url(m.storageKey, apiBase), width: m.width, height: m.height });
     const service = p.kind === 'service';
-    const [[video], counts] = await Promise.all([this.db.select().from(productVideos).where(eq(productVideos.productId, p.id)), this.counts([p.id])]);
+    const [[video], counts, social] = await Promise.all([this.db.select().from(productVideos).where(eq(productVideos.productId, p.id)), this.counts([p.id]), this.socialCounts([p.id])]);
     return {
       id: p.id,
       reference: p.reference,
@@ -295,6 +317,9 @@ export class BimShopService {
       photos,
       video: video ? await this.videoView(video, apiBase) : null,
       counts: counts.get(p.id)!,
+      social: social.get(p.id)!,
+      /** V1-1011-S : photos téléchargeables avec filigrane (jamais les vidéos). */
+      downloadAllowed: s.allowPhotoDownload && photos.length > 0,
       variants: variants.map((v) => ({ id: v.id, label: v.label, available: service || v.stock > 0 })),
       available: service || variants.some((v) => v.stock > 0),
       shop: { ...this.publicShop(s, await certifiedShopIds(this.db, [s.id])), logoUrl: await this.url(s.logoKey, apiBase), rating: await this.shopRating(s.id) },

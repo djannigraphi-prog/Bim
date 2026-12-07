@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/app_features.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/bim_button.dart';
 import '../../../core/widgets/bim_text_field.dart';
@@ -89,7 +90,10 @@ class _RegisterStep1ScreenState extends ConsumerState<RegisterStep1Screen> {
     if (d.username.trim().length < 3) errors['username'] = '3 caractères minimum.';
     if (d.birthDate == null) errors['birthDate'] = 'Indique ta date de naissance.';
     if (d.city.trim().length < 2) errors['city'] = 'Indique ta ville ou ta commune.';
-    if (d.phone.trim().isEmpty && d.email.trim().isEmpty) {
+    // V1 sans SMS : le code de confirmation part par e-mail, l'e-mail devient obligatoire.
+    if (!ref.read(appFeaturesProvider).smsCodes && d.email.trim().isEmpty) {
+      errors['email'] = 'Indique ton e-mail : ton code de confirmation y sera envoyé.';
+    } else if (d.phone.trim().isEmpty && d.email.trim().isEmpty) {
       errors['phone'] = 'Indique un téléphone ou un e-mail pour pouvoir récupérer ton compte.';
     }
     if (d.password.length < 8) errors['password'] = '8 caractères minimum.';
@@ -142,10 +146,12 @@ class _RegisterStep1ScreenState extends ConsumerState<RegisterStep1Screen> {
                   const SizedBox(height: BimSpacing.lg),
                   BimTextField(label: 'Téléphone', optional: true, controller: _phone, icon: Icons.phone_outlined, hint: '+225 07 00 00 00 00', keyboardType: TextInputType.phone, errorText: err('phone'), textInputAction: TextInputAction.next, autofillHints: const [AutofillHints.telephoneNumber]),
                   const SizedBox(height: BimSpacing.lg),
-                  BimTextField(label: 'E-mail', optional: true, controller: _email, icon: Icons.mail_outline_rounded, hint: 'nom@exemple.com', keyboardType: TextInputType.emailAddress, errorText: err('email'), textInputAction: TextInputAction.next, autofillHints: const [AutofillHints.email]),
+                  BimTextField(label: 'E-mail', optional: ref.watch(appFeaturesProvider).smsCodes, controller: _email, icon: Icons.mail_outline_rounded, hint: 'nom@exemple.com', keyboardType: TextInputType.emailAddress, errorText: err('email'), textInputAction: TextInputAction.next, autofillHints: const [AutofillHints.email]),
                   const SizedBox(height: BimSpacing.xs),
                   Text(
-                    'Téléphone ou e-mail : au moins l’un des deux, pour pouvoir récupérer ton compte. Le téléphone est recommandé.',
+                    ref.watch(appFeaturesProvider).smsCodes
+                        ? 'Téléphone ou e-mail : au moins l’un des deux, pour pouvoir récupérer ton compte. Le téléphone est recommandé.'
+                        : 'L’e-mail est obligatoire : ton code de confirmation te sera envoyé par e-mail.',
                     style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
                   const SizedBox(height: BimSpacing.lg),

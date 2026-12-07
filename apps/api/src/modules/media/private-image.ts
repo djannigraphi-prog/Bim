@@ -20,10 +20,12 @@ export interface PrivateImage {
  * ne sont jamais conservées. `field` est le nom du champ renvoyé dans les erreurs de validation.
  */
 /**
- * V1 (19/10/2026) — Formats d'un article du BimShop, façon Pinterest : carré ou portrait, jamais paysage. Rapport
- * largeur / hauteur entre 2:3 (portrait le plus haut) et 1:1 (carré) ; hors de ces bornes, la photo est recadrée.
+ * V1-1011-S (10/11/2026, décision du fondateur) — Une publication du BimShop garde son format d'origine (portrait,
+ * carré, affiche, paysage) : jamais de recadrage qui détruit la composition. Seuls les formats extrêmes sont ramenés
+ * aux bornes : 9:16 (portrait le plus haut) à 1,91:1 (paysage le plus large, comme le fil Instagram).
+ * (Avant : carré ou portrait seulement, 2:3 à 1:1, décision du 19/10/2026.)
  */
-export const PRODUCT_ASPECT = { min: 2 / 3, max: 1 } as const;
+export const PRODUCT_ASPECT = { min: 9 / 16, max: 1.91 } as const;
 
 /** Taille finale (1600 px au plus, jamais agrandie) et recadrage éventuel pour rester dans les bornes du rapport. */
 export function cropTarget(width: number, height: number, aspect?: { min: number; max: number }, maxSide = 1600) {

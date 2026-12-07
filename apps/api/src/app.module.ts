@@ -32,6 +32,7 @@ import { CouriersModule } from './modules/couriers/couriers.module';
 import { WalletModule } from './modules/wallet/wallet.module';
 import { LivesModule } from './modules/lives/lives.module';
 import { DemoModule } from './modules/demo/demo.module';
+import { FeatureGuard } from './modules/settings/features';
 
 /**
  * Monolithe modulaire : un module par domaine. Les modules transverses (configuration, base, réglages, audit,
@@ -102,6 +103,6 @@ function hasPinoPretty(): boolean {
     CouriersModule,
     AdminModule,
   ],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }, { provide: APP_GUARD, useClass: FeatureGuard }],
 })
 export class AppModule {}

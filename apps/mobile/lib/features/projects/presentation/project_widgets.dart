@@ -77,7 +77,7 @@ class ProjectCard extends StatelessWidget {
             ? 'En pause'
             : 'Jour ${p.currentDay} sur ${p.durationDays}';
     return Material(
-      color: scheme.surface,
+      color: scheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(BimRadius.card),
       child: InkWell(
         borderRadius: BorderRadius.circular(BimRadius.card),
@@ -193,7 +193,7 @@ class ChoiceChipBim extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: selected ? onFill : scheme.onSurface),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: selected ? onFill : scheme.onSurface),
                 ),
               ),
             ],

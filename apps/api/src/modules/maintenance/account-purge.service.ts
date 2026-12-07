@@ -91,6 +91,9 @@ export const PURGE_BLOCKING_TABLES = [
   'reels',
   'reel_likes',
   'reel_views',
+  // V1-1011-S : commenter ou partager une publication du BimShop est une activité.
+  'product_comments',
+  'product_shares',
 ] as const;
 
 /** Colonnes qui relient chaque table bloquante au compte (user_id par défaut). */
@@ -99,6 +102,7 @@ const BLOCKING_COLUMNS: Partial<Record<(typeof PURGE_BLOCKING_TABLES)[number], s
   follows: ['follower_id', 'followee_id'],
   user_blocks: ['blocker_id', 'blocked_id'],
   content_reports: ['reporter_id', 'target_user_id'],
+  product_comments: ['author_id'],
   inventory_movements: ['created_by'],
   conversations: ['created_by'],
   messages: ['sender_id'],

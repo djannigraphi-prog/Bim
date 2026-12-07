@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsOptional, IsString, Length, Max, MaxLength, Min } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Length, Max, MaxLength, Min } from 'class-validator';
 
 export class ProductDto {
   @ApiPropertyOptional({ enum: ['product', 'service'], default: 'product' }) @IsOptional() @IsIn(['product', 'service']) kind?: 'product' | 'service';
@@ -43,4 +43,21 @@ export class UpdateShopDto {
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(300) description?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @Length(2, 80) city?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(80) commune?: string;
+  /** V1-1011-S : autoriser le téléchargement des photos (avec filigrane BIM). */
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() allowPhotoDownload?: boolean;
+}
+
+export class ProductCommentDto {
+  @ApiProperty({ maxLength: 500 }) @IsString() @Length(1, 500) text!: string;
+}
+
+export class ReportProductCommentDto {
+  @ApiPropertyOptional({ maxLength: 300 }) @IsOptional() @IsString() @MaxLength(300) reason?: string;
+}
+
+export class ResolveProductCommentDto {
+  @ApiProperty({ enum: ['remove', 'keep'], description: 'remove : suppression définitive ; keep : maintenu, enquête ouverte sur la boutique' })
+  @IsIn(['remove', 'keep'])
+  decision!: 'remove' | 'keep';
+  @ApiProperty({ maxLength: 500 }) @IsString() @Length(3, 500) resolution!: string;
 }

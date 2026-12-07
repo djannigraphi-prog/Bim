@@ -7,7 +7,7 @@ import { foldedILike, searchText } from '../../common/search';
 import type { RequestMeta } from '../../common/request-meta';
 import { uuidv7 } from '../../common/uuid';
 import { DB, Database } from '../../database/database.module';
-import { contentReports, follows, postComments, posts, privacySettings, projects, userBlocks, users, messages, conversationMembers, conversations, shopMembers, reviews, shops } from '../../database/schema';
+import { contentReports, follows, postComments, posts, privacySettings, projects, userBlocks, users, messages, conversationMembers, conversations, shopMembers, reviews, shops, products } from '../../database/schema';
 import { AuditService } from '../audit/audit.service';
 import { encodePrivateImage } from '../media/private-image';
 import { StorageService } from '../media/storage';
@@ -270,6 +270,20 @@ export class PeopleService {
         .where(and(eq(shopMembers.shopId, dto.targetId), eq(shopMembers.userId, viewerId), isNull(shopMembers.revokedAt)));
       if (member) throw Errors.validation({ fields: { targetId: ['Tu ne peux pas signaler ta propre boutique.'] } });
       targetUserId = s.ownerId;
+    } else if (dto.targetType === 'product') {
+      // V1-1011-S : une publication du BimShop, visible de tous ; l'équipe de la boutique ne signale pas la sienne.
+      const [p] = await this.db
+        .select({ shopId: products.shopId, ownerId: shops.ownerUserId })
+        .from(products)
+        .innerJoin(shops, eq(shops.id, products.shopId))
+        .where(and(eq(products.id, dto.targetId), eq(products.status, 'published'), eq(shops.status, 'active')));
+      if (!p) throw Errors.notFound('Article');
+      const [member] = await this.db
+        .select({ userId: shopMembers.userId })
+        .from(shopMembers)
+        .where(and(eq(shopMembers.shopId, p.shopId), eq(shopMembers.userId, viewerId), isNull(shopMembers.revokedAt)));
+      if (member) throw Errors.validation({ fields: { targetId: ['Tu ne peux pas signaler un article de ta propre boutique.'] } });
+      targetUserId = p.ownerId;
     } else {
       targetUserId = (await this.visiblePerson(viewerId, { id: dto.targetId })).id;
     }
