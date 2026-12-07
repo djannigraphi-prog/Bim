@@ -243,6 +243,9 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
+          # Émulateur 37.3.10 (décembre 2026) : erreur graphique « Failed to find ColorBuffer », l'émulateur se
+          # déconnecte pendant le test. Version fixée sur 37.2.13 (build 16740729), celle du poste du fondateur.
+          emulator-build: 16740729
           working-directory: apps/mobile
           script: bash ../../.github/scripts/run-android-e2e.sh
       - name: Diagnostic de l'émulateur (en cas d'échec seulement)
