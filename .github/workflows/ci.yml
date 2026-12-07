@@ -243,9 +243,10 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          # Émulateur 37.3.10 (décembre 2026) : erreur graphique « Failed to find ColorBuffer », l'émulateur se
-          # déconnecte pendant le test. Version fixée sur 37.2.13 (build 16740729), celle du poste du fondateur.
-          emulator-build: 16740729
+          # Décembre 2026 : au lancement de l'app, l'émulateur s'arrête sur « Failed to find ColorBuffer » (rendu
+          # Vulkan logiciel de l'émulateur, avec 37.3.10 comme avec 37.2.13). Vulkan est coupé dans l'émulateur :
+          # Flutter dessine alors en OpenGL ES. Options par défaut de l'action, plus « -feature -Vulkan ».
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -feature -Vulkan
           working-directory: apps/mobile
           script: bash ../../.github/scripts/run-android-e2e.sh
       - name: Diagnostic de l'émulateur (en cas d'échec seulement)
